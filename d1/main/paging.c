@@ -163,11 +163,14 @@ void paging_touch_robot( int robot_index )
 	}
 
 	extern void mixdigi_convert_sound(int i);
-	if ((i = Sounds[Robot_info[robot_index].see_sound]) != 255)
+	// Robot sound fields are byte values where 255 means "no sound".
+	// Guard the field (an index into Sounds[] and the source for the
+	// mapped sound id) so a 255 cannot index past the end of Sounds[].
+	if (Robot_info[robot_index].see_sound < MAX_SOUNDS && (i = Sounds[Robot_info[robot_index].see_sound]) != 255)
 		mixdigi_convert_sound(i);
-	if ((i = Sounds[Robot_info[robot_index].attack_sound]) != 255)
+	if (Robot_info[robot_index].attack_sound < MAX_SOUNDS && (i = Sounds[Robot_info[robot_index].attack_sound]) != 255)
 		mixdigi_convert_sound(i);
-	if (Robot_info[robot_index].attack_type == 1 && (i = Sounds[Robot_info[robot_index].claw_sound]) != 255)
+	if (Robot_info[robot_index].attack_type == 1 && Robot_info[robot_index].claw_sound < MAX_SOUNDS && (i = Sounds[Robot_info[robot_index].claw_sound]) != 255)
 		mixdigi_convert_sound(i);
 }
 

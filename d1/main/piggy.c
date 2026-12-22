@@ -552,10 +552,18 @@ void piggy_read_sounds(int pc_shareware)
 	ubyte is_robot_sound[MAX_SOUND_FILES];
 	memset(is_robot_sound, 0, sizeof(is_robot_sound));
 	for (i=0; i<N_robot_types; i++ ) {
-		is_robot_sound[Sounds[Robot_info[i].see_sound]] = 1;
-		is_robot_sound[Sounds[Robot_info[i].attack_sound]] = 1;
-		if (Robot_info[1].attack_type == 1)
-			is_robot_sound[Sounds[Robot_info[i].claw_sound]] = 1;
+		int soundnum;
+
+		// Robot sound fields are byte values where 255 means "no sound".
+		// Check both the field (an index into Sounds[]) and the mapped
+		// sound file id (an index into is_robot_sound[]): a 255 in either
+		// would read/write past the end of the 250-entry arrays.
+		if (Robot_info[i].see_sound < MAX_SOUNDS && (soundnum = Sounds[Robot_info[i].see_sound]) != 255)
+			is_robot_sound[soundnum] = 1;
+		if (Robot_info[i].attack_sound < MAX_SOUNDS && (soundnum = Sounds[Robot_info[i].attack_sound]) != 255)
+			is_robot_sound[soundnum] = 1;
+		if (Robot_info[i].attack_type == 1 && Robot_info[i].claw_sound < MAX_SOUNDS && (soundnum = Sounds[Robot_info[i].claw_sound]) != 255)
+			is_robot_sound[soundnum] = 1;
 	}
 
 
