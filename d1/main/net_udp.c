@@ -560,6 +560,16 @@ int udp_open_socket(int socknum, int port)
 
 int udp_general_packet_ready(int socknum)
 {
+	// Sockets are opened in non-blocking mode (see ioctlsocket FIONBIO /
+	// fcntl O_NONBLOCK in udp_open_socket), so there is no need to poll
+	// readiness.  Every caller uses this only as "attempt a read now": a
+	// recvfrom with no data pending fails immediately with EWOULDBLOCK,
+	// which udp_receive_packet() turns into "nothing received" (returns
+	// 0).  Always returning 1 therefore means one immediate recvfrom per
+	// frame instead of a premise select()+recvfrom pair, and -- unlike
+	// select() -- works reliably on this platform.  Do not "fix" this by
+	// restoring the select()-based check below without also keeping the
+	// sockets non-blocking.
 	return 1;
 /*
 	fd_set set;
