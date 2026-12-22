@@ -103,7 +103,6 @@ void digi_mixer_free_channel(int channel_num)
 
 #ifdef USE_RESAMPLER
 #include "resample.h"
-struct resample *resampler;
 #endif
 
 Mix_Chunk *load_sound(const char *filename)
@@ -157,21 +156,39 @@ void mixdigi_convert_sound(int i)
 			data += 2;
 		}
 #ifdef USE_RESAMPLER
-		if (!resampler)
-			resampler = resample_init(freq, digi_sample_rate);
+		// A fresh resampler is created for every sound conversion.  The
+		// resampler ratio is tied to the input rate, and sounds come in
+		// different rates (11/22/44 kHz); the previous code built one
+		// global filter from the first sound's rate and reused it for all
+		// sounds, so anything at a different rate played at the wrong
+		// speed/pitch.  Each sound is only converted once (cached in
+		// SoundChunks[]), so this setup cost is paid once per sound.
+		struct resample *srs = resample_init(freq, digi_sample_rate);
+
+		if (!srs)
+			return;
 
 		int outlen = dlen * (digi_sample_rate + freq - 1) / freq;
 		Sint16 *srcbuf = malloc(dlen * sizeof(Sint16));
 		Sint16 *dstbuf = malloc(outlen * sizeof(Sint16));
 		Sint16 *out = malloc(outlen * sizeof(Sint16) * 2);
 
-		for (int i = 0; i < dlen; i++)
-			srcbuf[i] = (data[i] - 128) * 232;
-		resample_process(resampler, dlen, srcbuf, outlen, dstbuf);
+		if (!srcbuf || !dstbuf || !out) {
+			free(out);
+			free(dstbuf);
+			free(srcbuf);
+			resample_done(srs);
+			return;
+		}
 
-		for (int i = 0; i < outlen; i++)
-			out[i * 2] = out[i * 2 + 1] = dstbuf[i];
+		for (int j = 0; j < dlen; j++)
+			srcbuf[j] = (data[j] - 128) * 232;
+		resample_process(srs, dlen, srcbuf, outlen, dstbuf);
 
+		for (int j = 0; j < outlen; j++)
+			out[j * 2] = out[j * 2 + 1] = dstbuf[j];
+
+		resample_done(srs);
 		free(dstbuf);
 		free(srcbuf);
 
