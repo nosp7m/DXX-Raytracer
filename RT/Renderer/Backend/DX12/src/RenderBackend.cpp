@@ -609,9 +609,37 @@ namespace
 		}
     }
 
+    // Some drivers/GPUs (observed on an AMD Radeon 890M integrated part) return
+    // E_INVALIDARG from D3D12CreateDevice when the D3D12 debug layer is active, even though
+    // the adapter is D3D12- and raytracing-capable in a non-debug build. Because the debug
+    // layer is a global, one-way toggle that is enabled before CreateDevice runs, we need a
+    // way to undo it and retry so that a Debug build still starts on such hardware.
+    void DisableDebugLayer()
+    {
+#if defined(_DEBUG)
+        ID3D12Debug4* debug4;
+        if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&debug4))))
+        {
+            debug4->DisableDebugLayer();
+            SafeRelease(debug4);
+        }
+#endif
+    }
+
     void CreateDevice()
     {
-        // Create factory
+        // The D3D12 debug layer is a one-way, process-global toggle that must be enabled before
+        // the device is created. On some GPUs (observed on AMD Radeon 890M integrated parts) it
+        // makes both the adapter-selection probe and D3D12CreateDevice() below return E_INVALIDARG,
+        // even though the adapter is fully D3D12- and raytracing-capable. When that happens we
+        // disable the debug layer and retry the whole create (factory + adapter + device) so a
+        // Debug build still starts, while keeping validation enabled on hardware that supports it.
+        bool debugLayerRetried = false;
+
+    retry_create_device:
+        // Create factory. A debug DXGI factory is harmless on its own; it is the D3D12 debug
+        // layer (EnableDebugLayer) that triggers the driver issue, so the factory may keep the
+        // debug flag on the retry as well.
         UINT createFactoryFlags = 0;
 #if defined(_DEBUG)
         createFactoryFlags = DXGI_CREATE_FACTORY_DEBUG;
@@ -632,6 +660,7 @@ namespace
         // Create adapter
         IDXGIAdapter1* dxgiAdapter1;
         SIZE_T maxDedicatedVideoMemory = 0;
+        IDXGIAdapter4* selectedAdapter = nullptr;
 
         for (UINT i = 0; dxgiFactory4->EnumAdapters1(i, &dxgiAdapter1) != DXGI_ERROR_NOT_FOUND; ++i)
         {
@@ -643,12 +672,73 @@ namespace
 				dxgiAdapterDesc1.DedicatedVideoMemory > maxDedicatedVideoMemory)
             {
                 maxDedicatedVideoMemory = dxgiAdapterDesc1.DedicatedVideoMemory;
-                DX_CALL(dxgiAdapter1->QueryInterface(&g_d3d.dxgi_adapter4));
+                IDXGIAdapter4* candidate;
+                if (SUCCEEDED(dxgiAdapter1->QueryInterface(&candidate)))
+                {
+                    SafeRelease(selectedAdapter);
+                    selectedAdapter = candidate;
+                }
             }
         }
 
-        // Create device
-        DX_CALL(D3D12CreateDevice(g_d3d.dxgi_adapter4, D3D_FEATURE_LEVEL_11_0, IID_PPV_ARGS(&g_d3d.device)));
+        if (!selectedAdapter)
+        {
+            // No adapter passed the selection probe; if the debug layer is active it may be the
+            // cause (some drivers reject even the capability probe under it), so retry without it.
+            SafeRelease(selectedAdapter);
+            SafeRelease(dxgiFactory4);
+            if (!debugLayerRetried)
+            {
+                debugLayerRetried = true;
+                OutputDebugStringA("D3D12: no adapter passed selection with the debug layer enabled; "
+                                   "disabling the debug layer and retrying device creation.\n");
+                DisableDebugLayer();
+                goto retry_create_device;
+            }
+            else
+            {
+                OutputDebugStringA("D3D12: no adapter passed selection after retry; dumping DXGI error.\n");
+                IDXGIFactory4* dumpFactory;
+                if (SUCCEEDED(CreateDXGIFactory2(0, IID_PPV_ARGS(&dumpFactory))))
+                {
+                    IDXGIAdapter1* dumpAdapter;
+                    IDXGIAdapter2* dumpAdapter2;
+                    for (UINT i = 0; dumpFactory->EnumAdapters1(i, &dumpAdapter) != DXGI_ERROR_NOT_FOUND; ++i)
+                    {
+                        DXGI_ADAPTER_DESC2 d;
+                        if (FAILED(dumpAdapter->QueryInterface(&dumpAdapter2))) continue;
+                        dumpAdapter2->GetDesc2(&d);
+                        char buf[512];
+                        snprintf(buf, sizeof(buf), "  adapter[%u] '%ls' mem=%zu%s\n",
+                                 i, d.Description, (size_t)d.DedicatedVideoMemory,
+                                 (d.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) ? " (software)" : "");
+                        OutputDebugStringA(buf);
+                        SafeRelease(dumpAdapter2);
+                        SafeRelease(dumpAdapter);
+                    }
+                    SafeRelease(dumpFactory);
+                }
+                DX_CALL((HRESULT)E_INVALIDARG);
+            }
+        }
+
+        g_d3d.dxgi_adapter4 = selectedAdapter;
+
+        // Create device. If the adapter was selected above but device creation still fails while
+        // the debug layer is active, disable the layer and retry once.
+        HRESULT createDeviceHR = D3D12CreateDevice(g_d3d.dxgi_adapter4, D3D_FEATURE_LEVEL_11_0, IID_PPV_ARGS(&g_d3d.device));
+        if (FAILED(createDeviceHR) && !debugLayerRetried)
+        {
+            OutputDebugStringA("D3D12CreateDevice failed while the D3D12 debug layer was enabled; "
+                               "disabling the debug layer and retrying device creation.\n");
+            SafeRelease(g_d3d.device);
+            SafeRelease(selectedAdapter);
+            SafeRelease(dxgiFactory4);
+            debugLayerRetried = true;
+            DisableDebugLayer();
+            goto retry_create_device;
+        }
+        DX_CALL(createDeviceHR);
         D3D12_FEATURE_DATA_D3D12_OPTIONS5 featureOptions;
         g_d3d.device->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS5, &featureOptions, sizeof(D3D12_FEATURE_DATA_D3D12_OPTIONS5));
 
