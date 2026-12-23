@@ -18,7 +18,44 @@ void TracePrimaryRay(RayDesc ray, inout PrimaryRayPayload payload, uint2 pixel_p
 {
 #if RT_DISPATCH_RAYS
 
-    TraceRay(g_scene, RAY_FLAG_CULL_BACK_FACING_TRIANGLES, render_mask, 0, 0, 0, ray, payload);
+    // Portal retrace, launched at ray-generation scope (TraceRay is not legal from an any-hit
+    // shader). An invalid portal-chain hit is skipped by re-tracing just past it, matching the
+    // inline "commit the first valid hit" loop.
+    {
+        const float skip_epsilon = 0.001;
+        int start_segment = payload.start_segment;
+        float t = ray.TMin;
+        while (true)
+        {
+            if (t > ray.TMax)
+            {
+                payload = (PrimaryRayPayload)0;
+                payload.instance_idx = ~0;
+                payload.hit_distance = RT_RAY_T_MAX;
+                break;
+            }
+
+            RayDesc r = ray;
+            r.TMin = t;
+
+            TraceRay(g_scene, RAY_FLAG_CULL_BACK_FACING_TRIANGLES, render_mask, 0, 0, 0, r, payload);
+
+            if (payload.instance_idx == ~0)
+                break; // no hit
+
+            // Determine which level segment the hit belongs to for the portal-retrace check.
+            InstanceData hit_instance_data = g_instance_data_buffer[payload.instance_idx];
+            RT_Triangle hit_triangle = GetHitTriangle(hit_instance_data.triangle_buffer_idx, payload.primitive_idx);
+
+            if (!RetracePortalsValid(start_segment, hit_triangle.segment, r, payload.hit_distance, pixel_pos))
+            {
+                // Invalid portal-chain surface: skip past it and keep searching.
+                t = payload.hit_distance + skip_epsilon;
+                continue;
+            }
+            break; // valid hit
+        }
+    }
 
 #elif RT_INLINE_RAYTRACING
     

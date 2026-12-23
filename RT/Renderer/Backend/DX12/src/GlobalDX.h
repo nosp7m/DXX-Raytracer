@@ -65,8 +65,8 @@ namespace RT
 		const wchar_t *export_name;
 	};
 	
-	constexpr size_t MAX_SHADERS_PER_RAYTRACING_PIPELINE   = 8;
-	constexpr size_t MAX_HITGROUPS_PER_RAYTRACING_PIPELINE = 2;
+	constexpr size_t MAX_SHADERS_PER_RAYTRACING_PIPELINE   = 10;
+	constexpr size_t MAX_HITGROUPS_PER_RAYTRACING_PIPELINE = 3;
 
 	struct RaytracingPipelineParams
 	{
@@ -120,8 +120,13 @@ namespace RT
 	constexpr wchar_t* direct_lighting_raygen_export_name = L"DirectLightingRaygen";
 	constexpr wchar_t* indirect_lighting_raygen_export_name = L"IndirectLightingRaygen";
 	constexpr wchar_t* occlusion_anyhit_export_name = L"OcclusionAnyhit";
+	constexpr wchar_t* occlusion_closesthit_export_name = L"OcclusionClosesthit";
 	constexpr wchar_t* occlusion_miss_export_name = L"OcclusionMiss";
 	constexpr wchar_t* occlusion_hitgroup_export_name = L"OcclusionHitGroup";
+
+	constexpr wchar_t* portal_retrace_anyhit_export_name = L"PortalRetraceAnyhit";
+	constexpr wchar_t* portal_retrace_miss_export_name = L"PortalRetraceMiss";
+	constexpr wchar_t* portal_retrace_hitgroup_export_name = L"PortalRetraceHitGroup";
 #endif
 
 	struct ComputeShader
@@ -370,7 +375,11 @@ namespace RT
 				RaytracingShader indirect_raygen;
 
 				RaytracingShader occlusion_any;
+				RaytracingShader occlusion_closest;
 				RaytracingShader occlusion_miss;
+
+				RaytracingShader portal_retrace_any;
+				RaytracingShader portal_retrace_miss;
 			} rt_shaders;
 
 			RaytracingShader rt_shaders_all[sizeof(rt_shaders) / sizeof(RaytracingShader)];

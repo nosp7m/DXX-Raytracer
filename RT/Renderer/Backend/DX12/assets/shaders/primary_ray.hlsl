@@ -41,6 +41,7 @@ void PrimaryRaygen()
     // Trace the primary ray
     RayDesc ray = GetRayDesc(dispatch_idx, dispatch_dim);
     PrimaryRayPayload ray_payload = (PrimaryRayPayload)0;
+    ray_payload.start_segment = g_global_cb.ray_segment;
     TracePrimaryRay(ray, ray_payload, dispatch_idx, ~2);
 
     // Set up geometry output from primary ray trace and set non-zero defaults where necessary

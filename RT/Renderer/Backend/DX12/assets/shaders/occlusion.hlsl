@@ -13,8 +13,40 @@ void TraceOcclusionRay(RayDesc ray, inout OcclusionRayPayload payload, uint2 pix
 {
 #if RT_DISPATCH_RAYS
 
-    TraceRay(g_scene, RAY_FLAG_CULL_BACK_FACING_TRIANGLES | RAY_FLAG_SKIP_CLOSEST_HIT_SHADER,
-        ~2, 1, 0, 1, ray, payload);
+    // Portal retrace at ray-generation scope: skip any occluder that is not reachable through a
+    // portal chain from start_segment, matching the inline "first valid occluder / miss" loop.
+    {
+        const float skip_epsilon = 0.001;
+        int start_segment = payload.start_segment;
+        float t = ray.TMin;
+        while (true)
+        {
+            if (t > ray.TMax)
+            {
+                payload.visible = true; // nothing reached within range => not occluded
+                break;
+            }
+
+            RayDesc r = ray;
+            r.TMin = t;
+            payload.visible = false;
+
+            TraceRay(g_scene, RAY_FLAG_CULL_BACK_FACING_TRIANGLES,
+                ~2, 1, 0, 1, r, payload);
+
+            if (payload.visible) // miss => not occluded
+                break;
+
+            // hit: hit_distance / hit_segment recorded by OcclusionClosesthit
+            if (!RetracePortalsValid(start_segment, payload.hit_segment, r, payload.hit_distance, pixel_pos))
+            {
+                // Invalid portal-chain occluder: skip past it and keep searching.
+                t = payload.hit_distance + skip_epsilon;
+                continue;
+            }
+            break; // valid occluder (visible=false)
+        }
+    }
 
 #elif RT_INLINE_RAYTRACING
 
@@ -155,6 +187,17 @@ void OcclusionAnyhit(inout OcclusionRayPayload payload, in BuiltInTriangleInters
     {
         IgnoreHit();
     }
+}
+
+// Records the occluder hit so the ray-generation scope can run the portal-retrace check
+// (TraceRay is not legal from an any-hit shader).
+[shader("closesthit")]
+void OcclusionClosesthit(inout OcclusionRayPayload payload, in BuiltInTriangleIntersectionAttributes attr)
+{
+    payload.hit_distance = RayTCurrent();
+    InstanceData instance_data = g_instance_data_buffer[InstanceIndex()];
+    RT_Triangle hit_triangle = GetHitTriangle(instance_data.triangle_buffer_idx, PrimitiveIndex());
+    payload.hit_segment = hit_triangle.segment;
 }
 
 [shader("miss")]

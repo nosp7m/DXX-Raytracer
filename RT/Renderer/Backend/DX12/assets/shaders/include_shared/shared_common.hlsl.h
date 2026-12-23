@@ -10,10 +10,36 @@
 // ------------------------------------------------------------------
 // Defines, constants, etc
 
-// If RT_DISPATCH_RAYS is 1, DXX-Raytracer will use the DXR DispatchRays API with shader tables to do the raytracing
-// If RT_DISPATCH_RAYS is 0 (and therefore RT_INLINE_RAYTRACING is 1), DXX-Raytracer will use the DXR Inline Raytracing API instead
-#define RT_DISPATCH_RAYS 0
+// ------------------------------------------------------------------
+// Raytracing mode: DispatchRays (shader tables) is the default and the
+// INLINE (RayQuery) path is disabled.
+//
+//   RT_DISPATCH_RAYS  == 1  -> DispatchRays + shader tables + TraceRay()
+//   RT_INLINE_RAYTRACING 1  -> RayQuery inline raytracing (disabled here)
+//
+// WHY dispatch mode is the actual contribution, and the only supported path:
+//   * DispatchRays / shader tables is the baseline DXR 1.0 API and is uniformly
+//     implemented by all vendors (NVIDIA, AMD, Intel); shader-table based
+//     DispatchRays is the cross-GPU portable pattern. The inline RayQuery path
+//     (DXR 1.1) is newer and exhibits device-specific behaviour, so relying on it
+//     would break rendering on some GPUs.
+//   * The Descent portal system needs a RECURSIVE secondary TraceRay for the
+//     portal-retrace pass. With DispatchRays that TraceRay can be launched at
+//     ray-generation scope (legal), which is required for the skip-loop that
+//     re-traces past invalid portal-chain hits. TraceRay is NOT legal from
+//     an any-hit/closest-hit shader, i.e. from within an inline RayQuery loop,
+//     so the portal retrace cannot be expressed robustly in inline mode.
+//
+// The inline code paths are left in place under `#if RT_INLINE_RAYTRACING`
+// (#elif branches) purely as a reference for comparison; they are not built.
+#define RT_DISPATCH_RAYS 1
 #define RT_INLINE_RAYTRACING !RT_DISPATCH_RAYS
+
+// Dispatch-mode portal-retrace ray shader-table record indexes, relative to a
+// pipeline's own 3-record window: [0]=primary, [1]=occlusion, [2]=retrace.
+// Used by the recursive TraceRay inside TracePortalRetraceRay.
+#define RT_RETRACE_HITGROUP_INDEX 2
+#define RT_RETRACE_MISS_INDEX     2
 
 #define RT_PIXEL_DEBUG 0 // TODO(daniel): Make this be dependent on the build configuration and make it stand out in the GPU profiler so you can tell it apart from actual work
 #define GROUP_X 16

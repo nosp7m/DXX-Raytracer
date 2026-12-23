@@ -1263,8 +1263,13 @@ namespace
 		// Create upload shader tables for raygen and miss shader records
 
 		uint32_t num_raygen_records = 3;
-		uint32_t num_miss_records = 4;
-		uint32_t num_hitgroup_records = 4;
+		// Each pass needs a self-contained [primary, occlusion, retrace] window. Because
+		// GetShaderTableGPUPtr indexes the table in 64-byte units while records are 32 bytes,
+		// the three windows start on even-record boundaries: primary @0, direct @2, indirect @4.
+		// Each window is padded to 64-byte alignment (see the pad records in the miss/hitgroup
+		// build below), so the tables hold 3+1 + 3+1 + 3 = 11 records.
+		uint32_t num_miss_records = 11;
+		uint32_t num_hitgroup_records = 11;
 		ShaderTable raygen_shader_table_upload = CreateShaderTable(L"Raygen shader table upload", num_raygen_records, D3D12_RAYTRACING_SHADER_TABLE_BYTE_ALIGNMENT);
 		ShaderTable miss_shader_table_upload = CreateShaderTable(L"Miss shader table upload", num_miss_records);
 		ShaderTable hitgroups_shader_table_upload = CreateShaderTable(L"Hitgroups shader table upload", num_hitgroup_records);
@@ -1295,50 +1300,84 @@ namespace
 
 		// ------------------------------------------------------------------
 		// Miss shader table
+		// Each pass window carries the miss shaders valid for the PSO bound during that
+		// pass. Window slots are indexed relative to each pass's base (TraceRay can use
+		// 0=primary, 1=occlusion, 2=portal retrace).
 		{
-			// Primary miss record
-			ShaderRecord miss_records[2] = {};
+			// Primary pass window (base 0): primary PSO has primary + retrace shaders
+			ShaderRecord primary_miss_records[3] = {};
 			void* primary_miss_identifier = g_d3d.rt_pipelines.primary.pso_properties->GetShaderIdentifier(primary_miss_export_name);
-			memcpy(miss_records[0].identifier, primary_miss_identifier, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);
+			memcpy(primary_miss_records[0].identifier, primary_miss_identifier, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);
+			memcpy(primary_miss_records[1].identifier, primary_miss_identifier, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);
+			void* primary_retrace_miss_identifier = g_d3d.rt_pipelines.primary.pso_properties->GetShaderIdentifier(portal_retrace_miss_export_name);
+			memcpy(primary_miss_records[2].identifier, primary_retrace_miss_identifier, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);
+			AddEntryToShaderTable(&miss_shader_table_upload, 3, primary_miss_records);
 
-			// Occlusion miss record
+			// GetShaderTableGPUPtr indexes the table in 64-byte units (D3D12_RAYTRACING_SHADER_TABLE_BYTE_ALIGNMENT)
+			// while records are 32-byte ShaderRecords (D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES). For the dispatch
+			// windows at offsets 2 (direct) and 4 (indirect) to land on the intended records, each 3-record
+			// window (96 bytes) must be followed by a 32-byte padding record so windows start on 64-byte
+			// boundaries. The table is allocated with num_miss_records == 11 (3+1 + 3+1 + 3) to hold this layout.
+			ShaderRecord miss_table_pad_record = {};
+
+			// Direct pass window (base 2): direct PSO has occlusion + retrace shaders
+			ShaderRecord direct_miss_records[3] = {};
 			void* occlusion_miss_identifier = g_d3d.rt_pipelines.direct.pso_properties->GetShaderIdentifier(occlusion_miss_export_name);
-			memcpy(miss_records[1].identifier, occlusion_miss_identifier, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);
+			memcpy(direct_miss_records[0].identifier, occlusion_miss_identifier, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);
+			memcpy(direct_miss_records[1].identifier, occlusion_miss_identifier, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);
+			void* direct_retrace_miss_identifier = g_d3d.rt_pipelines.direct.pso_properties->GetShaderIdentifier(portal_retrace_miss_export_name);
+			memcpy(direct_miss_records[2].identifier, direct_retrace_miss_identifier, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);
+			AddEntryToShaderTable(&miss_shader_table_upload, 1, &miss_table_pad_record);
+			AddEntryToShaderTable(&miss_shader_table_upload, 3, direct_miss_records);
 
-			AddEntryToShaderTable(&miss_shader_table_upload, 2, miss_records);
-
-			ShaderRecord test_records[2] = {};
-			void* primary_miss_identifier_indirect = g_d3d.rt_pipelines.indirect.pso_properties->GetShaderIdentifier(primary_miss_export_name);
-			memcpy(test_records[0].identifier, primary_miss_identifier_indirect, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);
-			
-			void* occlusion_miss_identifier_indirect = g_d3d.rt_pipelines.indirect.pso_properties->GetShaderIdentifier(primary_miss_export_name);
-			memcpy(test_records[1].identifier, occlusion_miss_identifier_indirect, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);
-
-			AddEntryToShaderTable(&miss_shader_table_upload, 2, test_records);
+			// Indirect pass window (base 4): indirect PSO has primary + occlusion + retrace shaders
+			ShaderRecord indirect_miss_records[3] = {};
+			void* indirect_primary_miss_identifier = g_d3d.rt_pipelines.indirect.pso_properties->GetShaderIdentifier(primary_miss_export_name);
+			memcpy(indirect_miss_records[0].identifier, indirect_primary_miss_identifier, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);
+			void* indirect_occlusion_miss_identifier = g_d3d.rt_pipelines.indirect.pso_properties->GetShaderIdentifier(occlusion_miss_export_name);
+			memcpy(indirect_miss_records[1].identifier, indirect_occlusion_miss_identifier, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);
+			void* indirect_retrace_miss_identifier = g_d3d.rt_pipelines.indirect.pso_properties->GetShaderIdentifier(portal_retrace_miss_export_name);
+			memcpy(indirect_miss_records[2].identifier, indirect_retrace_miss_identifier, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);
+			AddEntryToShaderTable(&miss_shader_table_upload, 1, &miss_table_pad_record);
+			AddEntryToShaderTable(&miss_shader_table_upload, 3, indirect_miss_records);
 		}
-		
+
 		// ------------------------------------------------------------------
-		// Hit group (Occlusion and Primary)
+		// Hit group table (Primary, Occlusion, Portal Retrace)
 		{
-			// Primary ray hitgroup
-			ShaderRecord hitgroup_records[2] = {};
+			// Primary pass window (base 0)
+			ShaderRecord primary_hitgroup_records[3] = {};
 			void* primary_hitgroup_identifier_primary = g_d3d.rt_pipelines.primary.pso_properties->GetShaderIdentifier(primary_hitgroup_export_name);
-			memcpy(hitgroup_records[0].identifier, primary_hitgroup_identifier_primary, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);
+			memcpy(primary_hitgroup_records[0].identifier, primary_hitgroup_identifier_primary, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);
+			memcpy(primary_hitgroup_records[1].identifier, primary_hitgroup_identifier_primary, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);
+			void* primary_retrace_hitgroup_identifier = g_d3d.rt_pipelines.primary.pso_properties->GetShaderIdentifier(portal_retrace_hitgroup_export_name);
+			memcpy(primary_hitgroup_records[2].identifier, primary_retrace_hitgroup_identifier, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);
+			AddEntryToShaderTable(&hitgroups_shader_table_upload, 3, primary_hitgroup_records);
 
+			// Same 32-byte-record / 64-byte-window-boundary layout as the miss table (see the comment there):
+			// pad each 3-record window so windows at base 2 (direct) and base 4 (indirect) line up.
+			ShaderRecord hitgroup_table_pad_record = {};
+
+			// Direct pass window (base 2)
+			ShaderRecord direct_hitgroup_records[3] = {};
 			void* occlusion_hitgroup_identifier_direct = g_d3d.rt_pipelines.direct.pso_properties->GetShaderIdentifier(occlusion_hitgroup_export_name);
-			memcpy(hitgroup_records[1].identifier, occlusion_hitgroup_identifier_direct, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);
+			memcpy(direct_hitgroup_records[0].identifier, occlusion_hitgroup_identifier_direct, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);
+			memcpy(direct_hitgroup_records[1].identifier, occlusion_hitgroup_identifier_direct, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);
+			void* direct_retrace_hitgroup_identifier = g_d3d.rt_pipelines.direct.pso_properties->GetShaderIdentifier(portal_retrace_hitgroup_export_name);
+			memcpy(direct_hitgroup_records[2].identifier, direct_retrace_hitgroup_identifier, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);
+			AddEntryToShaderTable(&hitgroups_shader_table_upload, 1, &hitgroup_table_pad_record);
+			AddEntryToShaderTable(&hitgroups_shader_table_upload, 3, direct_hitgroup_records);
 
-			AddEntryToShaderTable(&hitgroups_shader_table_upload, 2, hitgroup_records);
-
-			// Why are the indirect pso identifiers different than the ones in the primary and direct psos?
-			ShaderRecord test_records[2] = {};
+			// Indirect pass window (base 4)
+			ShaderRecord indirect_hitgroup_records[3] = {};
 			void* primary_hitgroup_identifier_indirect = g_d3d.rt_pipelines.indirect.pso_properties->GetShaderIdentifier(primary_hitgroup_export_name);
-			memcpy(test_records[0].identifier, primary_hitgroup_identifier_indirect, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);
-
+			memcpy(indirect_hitgroup_records[0].identifier, primary_hitgroup_identifier_indirect, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);
 			void* occlusion_hitgroup_identifier_indirect = g_d3d.rt_pipelines.indirect.pso_properties->GetShaderIdentifier(occlusion_hitgroup_export_name);
-			memcpy(test_records[1].identifier, occlusion_hitgroup_identifier_indirect, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);
-
-			AddEntryToShaderTable(&hitgroups_shader_table_upload, 2, test_records);
+			memcpy(indirect_hitgroup_records[1].identifier, occlusion_hitgroup_identifier_indirect, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);
+			void* indirect_retrace_hitgroup_identifier = g_d3d.rt_pipelines.indirect.pso_properties->GetShaderIdentifier(portal_retrace_hitgroup_export_name);
+			memcpy(indirect_hitgroup_records[2].identifier, indirect_retrace_hitgroup_identifier, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);
+			AddEntryToShaderTable(&hitgroups_shader_table_upload, 1, &hitgroup_table_pad_record);
+			AddEntryToShaderTable(&hitgroups_shader_table_upload, 3, indirect_hitgroup_records);
 		}
 
 		// ------------------------------------------------------------------
@@ -1400,7 +1439,14 @@ namespace
 			g_d3d.rt_shaders.indirect_raygen = { L"assets/shaders/indirect_lighting.hlsl", L"IndirectLightingRaygen", indirect_lighting_raygen_export_name };
 
 			g_d3d.rt_shaders.occlusion_any   = { L"assets/shaders/occlusion.hlsl", L"OcclusionAnyhit", occlusion_anyhit_export_name };
+			g_d3d.rt_shaders.occlusion_closest = { L"assets/shaders/occlusion.hlsl", L"OcclusionClosesthit", occlusion_closesthit_export_name };
 			g_d3d.rt_shaders.occlusion_miss  = { L"assets/shaders/occlusion.hlsl", L"OcclusionMiss", occlusion_miss_export_name };
+
+			// The portal retrace is a recursive secondary ray: it is launched from within the
+			// active primary/occlusion traversal (an any-hit shader), so its shaders must be
+			// present in every pipeline that can fire a retrace.
+			g_d3d.rt_shaders.portal_retrace_any  = { L"assets/shaders/portal_retrace_ray.hlsl", L"PortalRetraceAnyhit", portal_retrace_anyhit_export_name };
+			g_d3d.rt_shaders.portal_retrace_miss = { L"assets/shaders/portal_retrace_ray.hlsl", L"PortalRetraceMiss", portal_retrace_miss_export_name };
 		}
 
 		
@@ -1415,42 +1461,58 @@ namespace
 		primary_hit_group.export_name = primary_hitgroup_export_name;
 
 		HitGroup occlusion_hit_group = {};
+		occlusion_hit_group.closest     = &g_d3d.rt_shaders.occlusion_closest;
 		occlusion_hit_group.any         = &g_d3d.rt_shaders.occlusion_any;
 		occlusion_hit_group.export_name = occlusion_hitgroup_export_name;
+
+		HitGroup retrace_hit_group = {};
+		retrace_hit_group.any           = &g_d3d.rt_shaders.portal_retrace_any;
+		retrace_hit_group.export_name   = portal_retrace_hitgroup_export_name;
 
 		RaytracingPipelineParams primary_params = {};
 		primary_params.max_payload_size    = sizeof(PrimaryRayPayload);
 		primary_params.max_attribute_size  = sizeof(RT_Vec2);
-		primary_params.max_recursion_depth = 1;
+		primary_params.max_recursion_depth = 2; // primary ray -> recursive portal retrace
 		AddShader(&primary_params, &g_d3d.rt_shaders.primary_raygen);
 		AddShader(&primary_params, &g_d3d.rt_shaders.primary_closest);
 		AddShader(&primary_params, &g_d3d.rt_shaders.primary_any);
 		AddShader(&primary_params, &g_d3d.rt_shaders.primary_miss);
+		AddShader(&primary_params, &g_d3d.rt_shaders.portal_retrace_any);
+		AddShader(&primary_params, &g_d3d.rt_shaders.portal_retrace_miss);
 		AddHitGroup(&primary_params, primary_hit_group);
+		AddHitGroup(&primary_params, retrace_hit_group);
 		ReloadRaytracingPipeline(&g_d3d.rt_pipelines.primary, primary_params);
 
 		RaytracingPipelineParams direct_params = {};
 		direct_params.max_payload_size    = sizeof(OcclusionRayPayload);
 		direct_params.max_attribute_size  = sizeof(RT_Vec2);
-		direct_params.max_recursion_depth = 1;
+		direct_params.max_recursion_depth = 2; // occlusion ray -> recursive portal retrace
 		AddShader(&direct_params, &g_d3d.rt_shaders.direct_raygen);
 		AddShader(&direct_params, &g_d3d.rt_shaders.occlusion_any);
+		AddShader(&direct_params, &g_d3d.rt_shaders.occlusion_closest);
 		AddShader(&direct_params, &g_d3d.rt_shaders.occlusion_miss);
+		AddShader(&direct_params, &g_d3d.rt_shaders.portal_retrace_any);
+		AddShader(&direct_params, &g_d3d.rt_shaders.portal_retrace_miss);
 		AddHitGroup(&direct_params, occlusion_hit_group);
+		AddHitGroup(&direct_params, retrace_hit_group);
 		ReloadRaytracingPipeline(&g_d3d.rt_pipelines.direct, direct_params);
 
 		RaytracingPipelineParams indirect_params = {};
 		indirect_params.max_payload_size    = sizeof(PrimaryRayPayload);
 		indirect_params.max_attribute_size  = sizeof(RT_Vec2);
-		indirect_params.max_recursion_depth = 1;
+		indirect_params.max_recursion_depth = 2; // primary/occlusion ray -> recursive portal retrace
 		AddShader(&indirect_params, &g_d3d.rt_shaders.indirect_raygen);
 		AddShader(&indirect_params, &g_d3d.rt_shaders.primary_closest);
 		AddShader(&indirect_params, &g_d3d.rt_shaders.primary_any);
 		AddShader(&indirect_params, &g_d3d.rt_shaders.primary_miss);
 		AddShader(&indirect_params, &g_d3d.rt_shaders.occlusion_any);
+		AddShader(&indirect_params, &g_d3d.rt_shaders.occlusion_closest);
 		AddShader(&indirect_params, &g_d3d.rt_shaders.occlusion_miss);
+		AddShader(&indirect_params, &g_d3d.rt_shaders.portal_retrace_any);
+		AddShader(&indirect_params, &g_d3d.rt_shaders.portal_retrace_miss);
 		AddHitGroup(&indirect_params, primary_hit_group);
 		AddHitGroup(&indirect_params, occlusion_hit_group);
+		AddHitGroup(&indirect_params, retrace_hit_group);
 		ReloadRaytracingPipeline(&g_d3d.rt_pipelines.indirect, indirect_params);
 
 		bool anything_reloaded = false;
@@ -4190,11 +4252,11 @@ void RenderBackend::RaytraceRender()
 
 		desc.MissShaderTable.StartAddress = GetShaderTableGPUPtr(g_d3d.miss_shader_table, 0);
 		desc.MissShaderTable.StrideInBytes = sizeof(ShaderRecord);
-		desc.MissShaderTable.SizeInBytes = 2 * desc.MissShaderTable.StrideInBytes;
+		desc.MissShaderTable.SizeInBytes = 3 * desc.MissShaderTable.StrideInBytes;
 
 		desc.HitGroupTable.StartAddress = GetShaderTableGPUPtr(g_d3d.hitgroups_shader_table, 0);
 		desc.HitGroupTable.StrideInBytes = hitgroup_record_stride;
-		desc.HitGroupTable.SizeInBytes = 2 * hitgroup_record_stride;
+		desc.HitGroupTable.SizeInBytes = 3 * hitgroup_record_stride;
 
 		desc.Width = rt_render_width;
 		desc.Height = rt_render_height;
@@ -4242,13 +4304,13 @@ void RenderBackend::RaytraceRender()
 		desc.RayGenerationShaderRecord.StartAddress = GetShaderTableGPUPtr(g_d3d.raygen_shader_table, 1);
 		desc.RayGenerationShaderRecord.SizeInBytes = sizeof(ShaderRecord);
 
-		desc.MissShaderTable.StartAddress = GetShaderTableGPUPtr(g_d3d.miss_shader_table, 0);
+		desc.MissShaderTable.StartAddress = GetShaderTableGPUPtr(g_d3d.miss_shader_table, 2);
 		desc.MissShaderTable.StrideInBytes = sizeof(ShaderRecord);
-		desc.MissShaderTable.SizeInBytes = 2 * desc.MissShaderTable.StrideInBytes;
+		desc.MissShaderTable.SizeInBytes = 3 * desc.MissShaderTable.StrideInBytes;
 
-		desc.HitGroupTable.StartAddress = GetShaderTableGPUPtr(g_d3d.hitgroups_shader_table, 0);
+		desc.HitGroupTable.StartAddress = GetShaderTableGPUPtr(g_d3d.hitgroups_shader_table, 2);
 		desc.HitGroupTable.StrideInBytes = hitgroup_record_stride;
-		desc.HitGroupTable.SizeInBytes = 2 * hitgroup_record_stride;
+		desc.HitGroupTable.SizeInBytes = 3 * hitgroup_record_stride;
 
 		desc.Width = rt_render_width;
 		desc.Height = rt_render_height;
@@ -4312,13 +4374,13 @@ void RenderBackend::RaytraceRender()
 			desc.RayGenerationShaderRecord.StartAddress = GetShaderTableGPUPtr(g_d3d.raygen_shader_table, 2);
 			desc.RayGenerationShaderRecord.SizeInBytes = sizeof(ShaderRecord);
 
-			desc.MissShaderTable.StartAddress = GetShaderTableGPUPtr(g_d3d.miss_shader_table, 1);
+			desc.MissShaderTable.StartAddress = GetShaderTableGPUPtr(g_d3d.miss_shader_table, 4);
 			desc.MissShaderTable.StrideInBytes = sizeof(ShaderRecord);
-			desc.MissShaderTable.SizeInBytes = 2 * desc.MissShaderTable.StrideInBytes;
+			desc.MissShaderTable.SizeInBytes = 3 * desc.MissShaderTable.StrideInBytes;
 
-			desc.HitGroupTable.StartAddress = GetShaderTableGPUPtr(g_d3d.hitgroups_shader_table, 1);
+			desc.HitGroupTable.StartAddress = GetShaderTableGPUPtr(g_d3d.hitgroups_shader_table, 4);
 			desc.HitGroupTable.StrideInBytes = hitgroup_record_stride;
-			desc.HitGroupTable.SizeInBytes = 2 * hitgroup_record_stride;
+			desc.HitGroupTable.SizeInBytes = 3 * hitgroup_record_stride;
 
 			desc.Width = rt_render_width;
 			desc.Height = rt_render_height;
