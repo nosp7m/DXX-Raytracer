@@ -564,25 +564,42 @@ namespace
     {
 #if defined(_DEBUG)
 		{
+			// The D3D12 debug layer (Graphics Tools, d3d12debug.dll) is normally installed.
+			// In Windows: Settings -> Apps -> Optional features -> Add a feature ->
+			// "Graphics Tools". On machines where it is missing, D3D12GetDebugInterface()
+			// returns DXGI_ERROR_SDK_COMPONENT_MISSING and the debug build would otherwise
+			// crash on startup (a hard DX_CALL). Treat it as best-effort below so the debug
+			// build still runs (without validation) even if the component is absent; with the
+			// layer installed, validation and DRED are enabled as usual.
 			ID3D12Debug* debug0;
-
-			DX_CALL(D3D12GetDebugInterface(IID_PPV_ARGS(&debug0)));
-			debug0->EnableDebugLayer();
-
-			if (GPU_VALIDATION_ENABLED)
+			if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&debug0))))
 			{
-				ID3D12Debug1* debug1;
+				debug0->EnableDebugLayer();
 
-				DX_CALL(debug0->QueryInterface(IID_PPV_ARGS(&debug1)));
-				debug1->SetEnableGPUBasedValidation(true);
+				if (GPU_VALIDATION_ENABLED)
+				{
+					ID3D12Debug1* debug1;
 
-				SafeRelease(debug1);
+					DX_CALL(debug0->QueryInterface(IID_PPV_ARGS(&debug1)));
+					debug1->SetEnableGPUBasedValidation(true);
+
+					SafeRelease(debug1);
+				}
+
+				SafeRelease(debug0);
 			}
-
-			SafeRelease(debug0);
+			else
+			{
+				OutputDebugStringA("D3D12 debug layer not available; running without it.\n");
+			}
 		}
 #endif
 
+		// DRED (Device Removed Extended Data) settings also come from
+		// D3D12GetDebugInterface() and need the debug layer. This is guarded best-effort as
+		// well, so that on a machine without the (normally installed) debug layer the build
+		// merely runs without auto-breadcrumb capture instead of crashing. With the layer
+		// installed, breadcrumbs and device-removal data are captured as usual.
 		ID3D12DeviceRemovedExtendedDataSettings1 *dred_settings;
 		if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&dred_settings))))
 		{
@@ -600,7 +617,17 @@ namespace
         createFactoryFlags = DXGI_CREATE_FACTORY_DEBUG;
 #endif
         IDXGIFactory4* dxgiFactory4;
-        DX_CALL(CreateDXGIFactory2(createFactoryFlags, IID_PPV_ARGS(&dxgiFactory4)));
+        HRESULT createFactoryHR = CreateDXGIFactory2(createFactoryFlags, IID_PPV_ARGS(&dxgiFactory4));
+        if (FAILED(createFactoryHR) && (createFactoryFlags & DXGI_CREATE_FACTORY_DEBUG))
+        {
+            // The DXGI debug factory requires the D3D12 debug layer (normally installed; see
+            // EnableDebugLayer). Fall back to a normal factory so a debug build still runs on
+            // machines where that component is missing, rather than crashing at startup.
+            OutputDebugStringA("DXGI debug factory unavailable (no debug layer); falling back to a normal factory.\n");
+            createFactoryFlags &= ~DXGI_CREATE_FACTORY_DEBUG;
+            createFactoryHR = CreateDXGIFactory2(createFactoryFlags, IID_PPV_ARGS(&dxgiFactory4));
+        }
+        DX_CALL(createFactoryHR);
 
         // Create adapter
         IDXGIAdapter1* dxgiAdapter1;
