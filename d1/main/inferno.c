@@ -391,9 +391,17 @@ int main(int argc, char* argv[])
 
 	set_default_handler(standard_handler);
 
+	if (getenv("RT_AUTOSTART"))
+	{
+		// Developer autostart shortcut: skip the title/credit screens and the
+		// main menu entirely and start a new single-player game right away.
+	}
+	else
+	{
 #ifndef QUICK_START
-	show_titles();
+		show_titles();
 #endif
+	}
 	set_screen_mode(SCREEN_MENU);
 
 	RT_LOG(RT_LOGSERVERITY_INFO, "\nDoing gamedata_init...");
@@ -440,11 +448,18 @@ int main(int argc, char* argv[])
 
 
 	Game_mode = GM_GAME_OVER;
-	DoMenu();
+	if (getenv("RT_AUTOSTART"))
+	{
+		select_mission(0, "New Game\n\nSelect mission", do_new_game_menu);
+	}
+	else
+	{
+		DoMenu();
 
 #ifdef QUICK_START
-	select_mission(0, "New Game\n\nSelect mission", do_new_game_menu);
+		select_mission(0, "New Game\n\nSelect mission", do_new_game_menu);
 #endif //QUICK_START
+	}
 
 	setjmp(LeaveEvents);
 	// Send events to windows and the default handler

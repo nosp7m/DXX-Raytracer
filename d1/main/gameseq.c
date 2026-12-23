@@ -1257,7 +1257,8 @@ void StartNewLevel(int level_num)
 	ThisLevelTime=0;
 
 	if (!(Game_mode & GM_MULTI)) {
-		do_briefing_screens(Briefing_text_filename, level_num);
+		if (!getenv("RT_AUTOSTART"))	// developer shortcut: skip briefing/2D intro screens
+			do_briefing_screens(Briefing_text_filename, level_num);
 	}
 	StartNewLevelSub(level_num, 1, 0 );
 

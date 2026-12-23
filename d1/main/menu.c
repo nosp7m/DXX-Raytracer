@@ -778,6 +778,21 @@ int do_new_game_menu()
 {
 	int new_level_num,player_highest_level;
 
+	if (getenv("RT_AUTOSTART"))
+	{
+		// Developer autostart shortcut: no level-select or difficulty menus,
+		// just start a new game at level 1 with the configured default difficulty.
+		// The pilot-select menu normally runs new_player_config(); without it
+		// PlayerCfg.maxFps stays 0 and calc_frame_time() divides by zero.
+		new_level_num = 1;
+
+		new_player_config();
+		Difficulty_level = PlayerCfg.DefaultDifficulty;
+
+		StartNewGame(new_level_num);
+		return 1;	// exit mission listbox
+	}
+
 	new_level_num = 1; 
 #ifdef SHIPPING_BUILD
 	player_highest_level = get_highest_level();
