@@ -27,6 +27,25 @@ COPYRIGHT 1993-1998 PARALLAX SOFTWARE CORPORATION.  ALL RIGHTS RESERVED.
 #include "joy.h"
 #include "mouse.h"
 
+// A configurable control binding. One entry per control (see kc_joystick[] in
+// kconfig.c for the fixed flight-control meanings). The .value field is the
+// raw index that activates the control: for BT_JOY_AXIS it's a joystick axis
+// number, for BT_JOY_BUTTON a joystick/hat button number, for BT_INVERT a 0/1
+// inversion flag.
+typedef struct kc_item {
+	const short id;
+	const short x, y;
+	const short w1;
+	const short w2;
+	short u, d, l, r;
+	const char *const text;
+	const ubyte type;
+	ubyte value;
+	ubyte *const ci_state_ptr;
+	const int state_bit;
+	ubyte *const ci_count_ptr;
+} kc_item;
+
 typedef struct _control_info {
 	float key_pitch_forward_down_time, key_pitch_backward_down_time, key_heading_left_down_time, key_heading_right_down_time, key_slide_left_down_time, key_slide_right_down_time, key_slide_up_down_time, key_slide_down_down_time, key_bank_left_down_time, key_bank_right_down_time; // to scale movement depending on how long the key is pressed
 	fix pitch_time, vertical_thrust_time, heading_time, sideways_thrust_time, bank_time, forward_thrust_time;
@@ -51,6 +70,9 @@ typedef struct _control_info {
 #define NUM_JOYSTICK_CONTROLS 48
 #define NUM_MOUSE_CONTROLS 29
 #define MAX_CONTROLS 50
+
+// The configurable joystick binding table (see kconfig.c for slot meanings).
+extern kc_item kc_joystick[NUM_JOYSTICK_CONTROLS];
 
 extern control_info Controls;
 extern void kconfig_read_controls(d_event *event, int automap_flag);

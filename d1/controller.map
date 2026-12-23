@@ -1,0 +1,98 @@
+# =============================================================================
+#  controller.map -- gamepad / controller mapping for DXX-Raytracer
+# =============================================================================
+#
+#  This file is read at startup (and re-applied every time the control
+#  bindings are loaded) and drives the game's existing raw-SDL1.2 joystick
+#  table. The 8BitDo Wired Pro 2 (or any USB gamepad) can be used to play.
+#
+#  File format:
+#      <name> = <number>
+#
+#  Lines starting with '#' or ';' are comments. Whitespace is ignored.
+#
+#  The game logs the layout it actually sees from your controller at startup;
+#  use that log to tune these numbers. See "Verifying / tuning" at the bottom.
+#
+#  <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+#  All button/axis numbers are RAW SDL1.2 indices as seen by the game
+#  (0-based). These depend on how your pad enumerates (D-input vs X-input
+#  mode). The values below are the layout most commonly seen for a generic
+#  USB / 8BitDo gamepad in DirectInput mode. Adjust if your pad differs.
+#  >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+#
+# -----------------------------------------------------------------------------
+#  Flight controls -- left stick = turn/pitch, right stick = slide.
+# -----------------------------------------------------------------------------
+#
+#  Analogue sticks (axis numbers) -- from your debug log:
+#    0 = left stick X   (left/right)
+#    1 = left stick Y   (up/down)
+#    3 = right stick X  (left/right)
+#    4 = right stick Y  (up/down)
+#    (axis 2 is a separate/extra axis on this pad, unused)
+#
+#  Left stick: turn = left stick X, pitch = left stick Y.
+turn      = 0
+pitch     = 1
+#  Right stick: slide left/right on X, slide up/down on Y.
+slide_lr  = 3
+slide_ud  = 4
+#  Optional: throttle on the right-stick or a trigger axis. Commented out.
+#throttle = 4
+
+#
+#  Buttons (button numbers) -- RAW SDL1.2 indices your pad reports (0-based).
+#  Your pad has 10 regular face/shoulder/trigger buttons (0..9) and then the
+#  D-pad hat (10..13). To know the exact number of any physical button, use
+#  "debug = 1" (see below) and press it -- the game logs "controller: button N".
+#
+#  The values below are a reasonable starting point. If a physical button
+#  isn't the action you expect, change just that number and relaunch.
+fire_primary   = 9   # ZR (right trigger) -> fire primary weapon
+fire_secondary = 8   # ZL (left trigger)  -> fire secondary weapon
+cycle_primary   = 3   # X  -> cycle primary weapon
+cycle_secondary = 4   # Y  -> cycle secondary weapon
+fire_flare     = 6   # L  -> drop flare
+drop_bomb      = 7   # R  -> drop bomb
+accelerate     = 5   # (left stick click / spare) -> accelerate (forward thrust)
+#reverse        = 2   #  (spare button -> reverse)
+#slide_on       = 5   # (optional slide toggle)
+
+# -----------------------------------------------------------------------------
+#  Menu / UI navigation.
+# -----------------------------------------------------------------------------
+#  These translate the mapped buttons into the game's menu key commands
+#  (arrow keys / Enter / Esc) whenever a menu is on top (not during flight).
+#
+#  Your D-pad is a "hat" that the engine reports as buttons AFTER the regular
+#  face buttons. Your debug run showed the D-pad hat at buttons 12,10,13,11.
+#  Engine hat order is +0=UP +1=RIGHT +2=DOWN +3=LEFT, so:
+menu_up    = 10
+menu_down  = 12
+menu_left  = 13
+menu_right = 11
+#  A / B (face buttons) confirm and cancel:
+menu_enter = 1   # A  -> Enter / confirm
+menu_back  = 0   # B  -> Esc / cancel
+#  (If a direction feels reversed when navigating menus, swap the two numbers
+#   of the pair affected.)
+
+# =============================================================================
+#  Verifying / tuning
+# =============================================================================
+#  Axes and D-pad menu navigation are already set correctly for your pad
+#  (left stick = axes 0/1, right stick = axes 3/4, D-pad = buttons 10-13).
+#
+#  To confirm the face/shoulder/trigger button numbers are right for you:
+#    1. Add this line below, launch the game, and press each button one at a
+#       time. The game logs "controller: button N down" for each one.
+#        debug = 1
+#    2. Note the number for each button you care about (ZR, ZL, A, B, X, Y,
+#       L, R), then update the "fire_primary / fire_secondary / cycle_* / ..."
+#       lines above and set "debug = 0".
+#
+#  If turn/pitch feel reversed, swap 0 <-> 1. If slide feels crossed, swap
+#  3 <-> 4. If a menu direction feels reversed, swap that pair in the menu
+#  section.
+# =============================================================================

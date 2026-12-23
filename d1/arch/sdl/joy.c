@@ -14,6 +14,7 @@
 #include "u_mem.h"
 #include "playsave.h"
 #include "logger.h"
+#include "controller.h"
 
 extern char *joybutton_text[]; //from kconfig.c
 extern char *joyaxis_text[]; //from kconfig.c
@@ -65,6 +66,15 @@ void joy_button_handler(SDL_JoyButtonEvent *jbe)
 
 	button = SDL_Joysticks[jbe->which].button_map[jbe->button];
 
+	// One-time diagnostic: report the raw button index so the user can
+	// enumerate the pad layout (only active with "debug = 1" in controller.map).
+	controller_debug_button(button, jbe->state == SDL_PRESSED);
+
+	// If a menu window is on top, try to use this button for UI navigation.
+	// (controller_menu_nav sends the synthetic key event itself.)
+	if (controller_menu_nav(button, jbe->state == SDL_PRESSED))
+		return;
+
 	Joystick.button_state[button] = jbe->state;
 
 	event.type = (jbe->type == SDL_JOYBUTTONDOWN) ? EVENT_JOYSTICK_BUTTON_DOWN : EVENT_JOYSTICK_BUTTON_UP;
@@ -98,15 +108,21 @@ void joy_hat_handler(SDL_JoyHatEvent *jhe)
 	{
 		if( !Joystick.button_last_state[hat+hbi] && Joystick.button_state[hat+hbi]) //last_state up, current state down
 		{
+			controller_debug_button(hat+hbi, 1);	// diagnostic
 			event.type = EVENT_JOYSTICK_BUTTON_DOWN;
 			event.button = hat+hbi;
+			if (controller_menu_nav(event.button, 1))
+				continue;	// consumed for menu navigation
 			RT_LOGF(RT_LOGSERVERITY_INFO, "Sending event EVENT_JOYSTICK_BUTTON_DOWN, button %d\n", event.button);
 			event_send((d_event *)&event);
 		}
 		else if(Joystick.button_last_state[hat+hbi] && !Joystick.button_state[hat+hbi])  //last_state down, current state up
 		{
+			controller_debug_button(hat+hbi, 0);	// diagnostic
 			event.type = EVENT_JOYSTICK_BUTTON_UP;
 			event.button = hat+hbi;
+			if (controller_menu_nav(event.button, 0))
+				continue;	// consumed for menu navigation
 			RT_LOGF(RT_LOGSERVERITY_INFO, "Sending event EVENT_JOYSTICK_BUTTON_UP, button %d\n", event.button);
 			event_send((d_event *)&event);
 		}
@@ -119,6 +135,10 @@ int joy_axis_handler(SDL_JoyAxisEvent *jae)
 	d_event_joystick_moved event;
 
 	axis = SDL_Joysticks[jae->which].axis_map[jae->axis];
+
+	// One-time diagnostic: report the raw axis index and value so the user can
+	// enumerate the pad layout (only active with "debug = 1" in controller.map).
+	controller_debug_axis((int)axis, jae->value / 256);
 
 	// inaccurate stick is inaccurate. SDL might send SDL_JoyAxisEvent even if the value is the same as before.
 	if (Joystick.axis_value[axis] == jae->value/256)

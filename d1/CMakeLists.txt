@@ -119,6 +119,7 @@ target_sources(descent1 PRIVATE
 	"main/collide.c"
 	"main/config.c"
 	"main/console.c"
+	"main/controller.c"
 	"main/controls.c"
 	"main/credits.c"
 	"main/custom.c"
@@ -232,6 +233,23 @@ dinput8
 ${Graphic_Libs}
 )
 
+# controller.exe: small console tool that lets the user (re)create
+# controller.map by pressing the inputs on the gamepad. It uses the same
+# SDL1.2 joystick library as the game, so the recorded indices match.
+add_executable(controller controller_tool.c)
+target_include_directories(controller PRIVATE
+	"../sdl-master/sdl/include"
+)
+target_link_libraries(controller
+	sdl
+	dxguid
+	dinput8
+	Winmm
+)
+
+install(TARGETS controller             
+			RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+
 install(TARGETS descent1             
 			RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
             LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
@@ -301,4 +319,11 @@ add_custom_command(TARGET descent1 POST_BUILD
         "${CMAKE_SOURCE_DIR}/descent.pig"
         $<TARGET_FILE_DIR:descent1>
 		COMMENT "copying descent.pig to output d1 folder")
+endif()
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/controller.map")
+add_custom_command(TARGET descent1 POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy
+        "${CMAKE_CURRENT_SOURCE_DIR}/controller.map"
+        $<TARGET_FILE_DIR:descent1>
+		COMMENT "copying controller.map to output d1 folder")
 endif()

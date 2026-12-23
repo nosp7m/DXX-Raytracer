@@ -41,6 +41,7 @@ COPYRIGHT 1993-1998 PARALLAX SOFTWARE CORPORATION.  ALL RIGHTS RESERVED.
 #include "endlevel.h"
 #include "multi.h"
 #include "timer.h"
+#include "controller.h"
 #include "text.h"
 #include "player.h"
 #include "menu.h"
@@ -87,24 +88,6 @@ fix Cruise_speed=0;
 #define STATE_BIT5		16
 
 #define INFO_Y (188)
-
-typedef struct kc_item {
-	const short id;				// The id of this item
-	const short x, y;              // x, y pos of label
-	const short w1;                // x pos of input field
-	const short w2;                // length of input field
-#ifndef TABLE_CREATION
-	const
-#endif
-	short u,d,l,r;           // neighboring field ids for cursor navigation
-        //short text_num1;
-        const char *const text;
-	const ubyte type;
-	ubyte value;		// what key,button,etc
-	ubyte *const ci_state_ptr;
-	const int state_bit;
-	ubyte *const ci_count_ptr;
-} kc_item;
 
 typedef struct kc_menu
 {
@@ -1863,4 +1846,8 @@ void kc_set_controls()
 
 	for (i=0; i<NUM_D1X_CONTROLS; i++ )
 		kc_d1x[i].value = PlayerCfg.KeySettingsD1X[i];
+
+	// Re-apply the file-based gamepad mapping (if a controller.map exists) so
+	// it survives a player-file load or in-game key rebind.
+	controller_init();
 }

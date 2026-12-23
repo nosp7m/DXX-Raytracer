@@ -11,6 +11,7 @@
 #include "args.h"
 #include "config.h"
 #include "logger.h"
+#include "controller.h"
 
 void arch_close(void)
 {
@@ -51,6 +52,10 @@ void arch_init(void)
 
 	if (!GameArg.CtlNoJoystick)
 		joy_init();
+
+	// Apply the file-based gamepad mapping (if controller.map exists) so the
+	// bindings are set up before any player profile is loaded.
+	controller_init();
 
 	//The raytracing build requires delayed initialization due to the HWND.
 	// TODO: Will throw an error even when initialized.
