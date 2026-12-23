@@ -37,8 +37,13 @@ namespace RT
 
 	constexpr bool     GPU_VALIDATION_ENABLED   = false;
 	constexpr uint32_t BACK_BUFFER_COUNT		= 2;
-	constexpr uint32_t MAX_INSTANCES			= 1000;
-	constexpr uint32_t MAX_BOTTOM_LEVELS		= 1000;
+	// Descent allows up to MAX_OBJECTS (1000) objects plus submodels/billboards/rods per
+	// frame. Each render call is one TLAS instance, so 1000 instances is too small: a busy
+	// level silently drops the last (object) instances and, in Debug, the ALWAYS() assert in
+	// RaytraceMesh crashes. 6000 gives comfortable headroom while keeping the per-frame
+	// instance data (~204 bytes each) well within the 64MB upload arena.
+	constexpr uint32_t MAX_INSTANCES			= 6000;
+	constexpr uint32_t MAX_BOTTOM_LEVELS		= 6000;
 	constexpr uint32_t HALTON_SAMPLE_COUNT      = 128;
 	constexpr uint32_t MAX_RASTER_TRIANGLES		= 10000;
 	constexpr uint32_t MAX_RASTER_LINES			= 5000;

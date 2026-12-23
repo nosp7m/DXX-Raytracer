@@ -3782,62 +3782,72 @@ void RenderBackend::RaytraceMesh(const RT_RenderMeshParams& params)
 	if (g_d3d.scene.freezeframe)
 		return;
 
-	if (ALWAYS(g_d3d.tlas_instance_count < MAX_INSTANCES))
+	if (g_d3d.tlas_instance_count >= MAX_INSTANCES)
 	{
-		FrameData *frame = CurrentFrameData();
-		MeshResource* mesh_resource = g_mesh_slotmap.Find(params.mesh_handle);
-
-		if (!mesh_resource)
+		// Instance budget exhausted. Do not assert/drop silently here (that reproduced the
+		// missing-objects + crash-after-a-while bug); log once per frame and skip this add.
+		static bool warned = false;
+		if (!warned)
 		{
-			mesh_resource = g_mesh_slotmap.Find(g_d3d.cube);
+			OutputDebugStringA("RT: instance budget exhausted; skipping instances\n");
+			warned = true;
 		}
+		return;
+	}
 
-		// ------------------------------------------------------------------
-		// Add instance description and data
+	FrameData *frame = CurrentFrameData();
+	MeshResource* mesh_resource = g_mesh_slotmap.Find(params.mesh_handle);
 
-		uint32_t instance_index = g_d3d.tlas_instance_count++;
+	if (!mesh_resource)
+	{
+		mesh_resource = g_mesh_slotmap.Find(g_d3d.cube);
+	}
 
-		D3D12_RAYTRACING_INSTANCE_DESC *instance_desc = frame->instance_descs.As<D3D12_RAYTRACING_INSTANCE_DESC>() + instance_index;
-		instance_desc->InstanceMask = params.instance_mask;
-		memcpy(instance_desc->Transform, params.transform, sizeof(float)*12);
-		instance_desc->AccelerationStructure = mesh_resource->blas->GetGPUVirtualAddress();
-		instance_desc->InstanceContributionToHitGroupIndex = 0;
-		instance_desc->Flags = 0;
+	// ------------------------------------------------------------------
+	// Add instance description and data
 
-		if (params.flags & RT_RenderMeshFlags_ReverseCulling)
+	uint32_t instance_index = g_d3d.tlas_instance_count++;
+
+	D3D12_RAYTRACING_INSTANCE_DESC *instance_desc = frame->instance_descs.As<D3D12_RAYTRACING_INSTANCE_DESC>() + instance_index;
+	instance_desc->InstanceMask = params.instance_mask;
+	memcpy(instance_desc->Transform, params.transform, sizeof(float)*12);
+	instance_desc->AccelerationStructure = mesh_resource->blas->GetGPUVirtualAddress();
+	instance_desc->InstanceContributionToHitGroupIndex = 0;
+	instance_desc->Flags = 0;
+
+	if (params.flags & RT_RenderMeshFlags_ReverseCulling)
+	{
+		instance_desc->Flags |= D3D12_RAYTRACING_INSTANCE_FLAG_TRIANGLE_FRONT_COUNTERCLOCKWISE;
+	}
+
+	TrackedMeshData *tracked = nullptr;
+	bool tracked_data_valid = g_d3d.mesh_tracker.GetTrackedMeshData(params.key.value, g_d3d.frame_index, &tracked);
+
+	InstanceData *instance_data = frame->instance_data.As<InstanceData>() + instance_index;
+	instance_data->object_to_world = *params.transform;
+	instance_data->world_to_object = RT_Mat4Inverse(*params.transform);
+
+	if (params.prev_transform)
+	{
+		instance_data->object_to_world_prev = *params.prev_transform;
+	}
+	else
+	{
+		if (tracked_data_valid && !(params.flags & RT_RenderMeshFlags_Teleport))
 		{
-			instance_desc->Flags |= D3D12_RAYTRACING_INSTANCE_FLAG_TRIANGLE_FRONT_COUNTERCLOCKWISE;
-		}
-
-		TrackedMeshData *tracked = nullptr;
-		bool tracked_data_valid = g_d3d.mesh_tracker.GetTrackedMeshData(params.key.value, g_d3d.frame_index, &tracked);
-
-		InstanceData *instance_data = frame->instance_data.As<InstanceData>() + instance_index;
-		instance_data->object_to_world = *params.transform;
-		instance_data->world_to_object = RT_Mat4Inverse(*params.transform);
-
-		if (params.prev_transform)
-		{
-			instance_data->object_to_world_prev = *params.prev_transform;
+			instance_data->object_to_world_prev = tracked->prev_transform;
 		}
 		else
 		{
-			if (tracked_data_valid && !(params.flags & RT_RenderMeshFlags_Teleport))
-			{
-				instance_data->object_to_world_prev = tracked->prev_transform;
-			}
-			else
-			{
-				instance_data->object_to_world_prev = *params.transform;
-			}
+			instance_data->object_to_world_prev = *params.transform;
 		}
-
-		instance_data->material_override = params.material_override;
-		instance_data->material_color = params.color;
-		instance_data->triangle_buffer_idx = mesh_resource->triangle_buffer_descriptor.heap_offset;
-
-		tracked->prev_transform = *params.transform;
 	}
+
+	instance_data->material_override = params.material_override;
+	instance_data->material_color = params.color;
+	instance_data->triangle_buffer_idx = mesh_resource->triangle_buffer_descriptor.heap_offset;
+
+	tracked->prev_transform = *params.transform;
 }
 
 void RenderBackend::RaytraceBillboardColored(uint16_t material_index, RT_Vec3 color, RT_Vec2 dim, RT_Vec3 pos, RT_Vec3 prev_pos, uint32_t render_mask)
