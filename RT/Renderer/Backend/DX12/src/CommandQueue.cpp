@@ -32,6 +32,18 @@ CommandList& CommandQueue::GetCommandList()
 	}
 
 	CommandList *list = RT_SLL_POP(m_first_free_command_list);
+
+	// A command list that was executed and then returned to the pool (see
+	// WaitForFenceValue) still carries its old fence value. Resources that are
+	// tracked as "temporary" against a command list are freed on the next
+	// ReleaseStaleTempResources once that fence has been reached, so if we hand
+	// a recycled list back out *without* resetting its fence, anything recorded
+	// into it over the coming frame can be freed before the list has even
+	// executed - the GPU then runs against freed memory (page-fault / TDR on
+	// some drivers). Restore the "not yet executed" sentinel here so resources
+	// tracked against a freshly-issued list are never freed early.
+	list->m_fence_value = UINT64_MAX;
+
 	return *list;
 }
 
