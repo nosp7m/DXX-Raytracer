@@ -65,28 +65,28 @@ void Denoise_Prepass(COMPUTE_ARGS)
 			float3 d = shared_diff[pos.y][pos.x];
 			float  d_luma = Luminance(d);
 
-			if (diff_max_luma < diff_max_luma)
+			if (d_luma > diff_max_luma)
 			{
 				diff_max_luma = d_luma;
 				diff_max_pos  = pos;
 			}
 
-			if (diff_min_luma > diff_min_luma)
+			if (d_luma < diff_min_luma)
 			{
 				diff_min_luma = d_luma;
 				diff_min_pos  = pos;
 			}
 
-			float3 s = shared_diff[pos.y][pos.x];
+			float3 s = shared_spec[pos.y][pos.x];
 			float  s_luma = Luminance(s);
 
-			if (spec_max_luma < spec_max_luma)
+			if (s_luma > spec_max_luma)
 			{
 				spec_max_luma = s_luma;
 				spec_max_pos  = pos;
 			}
 
-			if (spec_min_luma > spec_min_luma)
+			if (s_luma < spec_min_luma)
 			{
 				spec_min_luma = s_luma;
 				spec_min_pos  = pos;
