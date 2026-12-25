@@ -185,8 +185,8 @@ set RT_AUTOSTART=1
 descent1.exe
 ```
 
-Window title `D1X Raytracer 1.3.0-ar6`, level 1 loads, and the process should
-stay alive (running) rather than crashing.
+Program starts, window opens, level 1 loads, and the process should stay alive
+(running) rather than crashing.
 
 ---
 
