@@ -25,7 +25,6 @@
 #include "game.h"
 #endif
 
-static PHYSFS_file *gamelog_fp=NULL;
 static struct console_buffer con_buffer[CON_LINES_MAX];
 static int con_state = CON_STATE_CLOSED, con_scroll_offset = 0, con_size = 0;
 extern void game_flush_inputs();
@@ -217,22 +216,8 @@ void con_showup(void)
 	}
 }
 
-static void con_close(void)
-{
-	if (gamelog_fp)
-		PHYSFS_close(gamelog_fp);
-	
-	gamelog_fp = NULL;
-}
-
 void con_init(void)
 {
 	memset(con_buffer,0,sizeof(con_buffer));
-
-	if (GameArg.DbgSafelog)
-		gamelog_fp = PHYSFS_openWrite("gamelog.txt");
-	else
-		gamelog_fp = PHYSFSX_openWriteBuffered("gamelog.txt");
-	atexit(con_close);
 }
 

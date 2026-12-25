@@ -157,7 +157,7 @@ void print_commandline_help()
 	printf( "\n Debug (use only if you know what you're doing):\n\n");
 	printf( "  -debug                        Enable debugging output.\n");
 	printf( "  -verbose                      Enable verbose output.\n");
-	printf( "  -safelog                      Write gamelog.txt unbuffered.\n\t\t\t\tUse to keep helpful output to trace program crashes.\n");
+	printf( "  -safelog                      Write RTLogger.txt and stdout console output.\n\t\t\t\tUse only when troubleshooting (default: no log files are written).\n");
 	printf( "  -norun                        Bail out after initialization\n");
 	printf( "  -renderstats                  Enable renderstats info by default\n");
 	printf( "  -text <s>                     Specify alternate .tex file\n");
@@ -307,7 +307,23 @@ int main(int argc, char* argv[])
 	con_init();  // Initialise the console
 
 	setbuf(stdout, NULL); // unbuffered output via printf
-#ifndef SHIPPING_BUILD
+#ifdef SHIPPING_BUILD
+#ifdef _WIN32
+	// Ship build has no console. The MSVC CRT auto-creates empty stdout.txt /
+	// stderr.txt for GUI-subsystem apps before main() runs, so unless -safelog is
+	// given we both redirect stdout/stderr to NUL (so no further content is
+	// captured) and remove the empty placeholder files the CRT left behind.
+	// With -safelog, leave stdout/stderr attached so output is captured for
+	// troubleshooting.
+	if (!GameArg.DbgSafelog)
+	{
+		freopen("NUL", "w", stdout);
+		freopen("NUL", "w", stderr);
+		remove("stdout.txt");
+		remove("stderr.txt");
+	}
+#endif
+#else
 #ifdef _WIN32 
 	freopen("CON", "w", stdout);
 	freopen("CON", "w", stderr);

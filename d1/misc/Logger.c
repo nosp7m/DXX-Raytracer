@@ -1,5 +1,6 @@
 #include "logger.h"
 #include "physfsx.h"
+#include "args.h"
 #include "time.h"
 
 PHYSFS_file* log_file = NULL;
@@ -18,8 +19,11 @@ void InitLog(uint8_t flags)
 {
 	filter |= flags;
 
-	log_file = PHYSFS_openWrite("RTLogger.txt");
-	RT_LOG(RT_LOGSERVERITY_INFO, "logger initialized");
+	if (GameArg.DbgSafelog)
+	{
+		log_file = PHYSFS_openWrite("RTLogger.txt");
+		RT_LOG(RT_LOGSERVERITY_INFO, "logger initialized");
+	}
 }
 
 void Log(RT_LogSeverity a_serverity, char* a_message, char* a_file, int a_line) {
@@ -59,12 +63,13 @@ void PrintMessage(RT_LogSeverity a_serverity, char* a_message, char* a_file, int
 	t = time(NULL);
 	lt = localtime(&t);
 
-	PHYSFSX_printf(log_file, "[%02i:%02i:%02i] %s %s - File: %s on line %d\n",
-		lt->tm_hour, lt->tm_min, lt->tm_sec,
-		arr[a_serverity],
-		a_message,
-		a_file,
-		a_line);
+	if (log_file)
+		PHYSFSX_printf(log_file, "[%02i:%02i:%02i] %s %s - File: %s on line %d\n",
+			lt->tm_hour, lt->tm_min, lt->tm_sec,
+			arr[a_serverity],
+			a_message,
+			a_file,
+			a_line);
 
 	printf("% s % s - File: % s on line % d\n",
 		arr[a_serverity],
