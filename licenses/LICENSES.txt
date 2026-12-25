@@ -1,0 +1,100 @@
+DXX-Raytracer (D1X-Raytracer) - License & Redistribution Summary
+================================================================
+
+This package bundles software and game data under several licenses. This file
+summarizes each component and which license governs it. All full license texts
+and the NOTICE (copyright attributions) live beside this file in the "licenses"
+folder.
+
+This package is distributed FREE OF CHARGE. It is the personal, non-commercial
+project of the author. Redistribution for a fee, or bundling it with any
+commercial product or service, is not permitted.
+
+The engine source is available at:
+    https://github.com/nosp7m/DXX-Raytracer/
+
+------------------------------------------------------------------------------
+1. The game engine: descent1.exe  ("DXX-Raytracer" / D1X-Raytracer)
+------------------------------------------------------------------------------
+The engine source is a derivative of D1X-Rebirth / the original Descent source
+released by Parallax Software Corporation.
+
+License: D1X-Rebirth License (Parallax Software original license).
+Terms:   Free to use, display, and create derivative works, for NON-COMMERCIAL,
+         royalty-free purposes only.
+Full text: COPYING-D1X.txt  (in this "licenses" folder)
+
+------------------------------------------------------------------------------
+2. Descent game data:  DESCENT.PIG , DESCENT.HOG  (Descent 1 Shareware)
+------------------------------------------------------------------------------
+These files are the Descent 1.4 SHAREWARE game data, copyright (c) 1994
+Parallax Software Corporation; published by Interplay Productions, Inc.
+All rights reserved.  The game data itself is provided separately by the user.
+
+License: See the files bundled with this package:
+           LICENCE.TXT  - Software Use Limitations and Limited License
+           README.TXT   - Release notes (see Section 10, Distribution)
+Terms:   The shareware Descent 1.4 data is freely distributable provided it is
+         distributed in UNMODIFIED FORM and no fees are charged. It is intended
+         for personal, non-commercial home entertainment use.
+
+------------------------------------------------------------------------------
+3. Bundled libraries (compiled into descent1.exe / Renderer.dll)
+------------------------------------------------------------------------------
+SDL 1.2.15           - GNU Lesser General Public License v2.1 (LGPL-2.1).
+                       Sam Lantinga.  Statically linked into descent1.exe.
+                       Full text: COPYING-SDL-1.2.txt
+SDL_mixer 1.2.13     - zlib license.  Full text: SDL_mixer-1.2-zlib.txt
+PhysicsFS 3.2.0      - zlib license (Ryan C. Gordon).
+                       Full text: PhysicsFS-zlib.txt
+libfresample         - BSD 3-Clause license (Dietrich Epp).
+                       Full text: libfresample-BSD-3.txt
+
+------------------------------------------------------------------------------
+4. Codec DLLs (loaded by SDL_mixer at runtime)
+------------------------------------------------------------------------------
+FLAC.dll       (libFLAC)             - BSD 3-Clause.  Full text: libFLAC-BSD-3.txt
+ogg.dll        (libogg)              - BSD 3-Clause.  Full text: libogg-BSD-3.txt
+vorbis.dll     (libvorbis)           - BSD 3-Clause.  Full text: libvorbis-BSD-3.txt
+vorbisfile.dll (libvorbisfile)       - BSD 3-Clause.
+
+mpg123.dll     (mpg123 1.32.9)       - GNU Lesser General Public License v2.1
+                                        (LGPL-2.1).  Full text: mpg123-LGPL-2.1.txt
+                                        A source offer for this version is in the
+                                        NOTICE file; source is available from the
+                                        mpg123 project.
+
+------------------------------------------------------------------------------
+5. DirectX shader compiler
+------------------------------------------------------------------------------
+dxcompiler.dll , dxil.dll  - DirectXShaderCompiler (DXC)
+License: University of Illinois / NCSA Open Source License (a BSD-style
+         permissive license).
+Full text: DirectXShaderCompiler-NCSA.txt
+
+------------------------------------------------------------------------------
+6. Renderer.dll
+------------------------------------------------------------------------------
+The raytracing renderer is part of this project's source. It may compile in
+permissive third-party components (e.g. DirectX Tool Kit, FidelityFX super
+resolution, ImGui/ImPlot). Their respective permissive license texts are in the
+engine source where applicable.
+
+------------------------------------------------------------------------------
+7. Microsoft redistributables
+------------------------------------------------------------------------------
+D3DCOMPILER_47.dll  - Distributed under the Windows SDK license terms.
+vcruntime140*.dll, msvcp140*.dll, concrt140.dll, vccorlib140.dll  - Microsoft
+                      Visual C++ 2015-2022 Redistributable. Redistribution is
+                      permitted under the Visual Studio Redistributable license
+                      when shipped alongside applications built with MSVC.
+
+------------------------------------------------------------------------------
+NOTICE to distributors
+------------------------------------------------------------------------------
+- This package is free and non-commercial. Do not charge a fee for it, and do
+  not bundle it with any commercial product or service.
+- Do not modify DESCENT.PIG / DESCENT.HOG (they must remain in their original
+  shareware form).
+- When redistributing, retain the whole "licenses" folder (this file, the
+  NOTICE file, all full license texts, and the LICENCE.TXT / README.TXT files).

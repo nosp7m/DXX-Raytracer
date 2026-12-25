@@ -5,6 +5,14 @@ cmake_minimum_required (VERSION 3.13)
 project ("DXX-Raytracer")
 set (CMAKE_CXX_STANDARD 17)
 
+# Build distinction:
+#   OFF (default) = plain "release"-style build -> binaries only.
+#   ON            = "ship" build -> binaries PLUS the licenses/
+#                   folder (NOTICE, LICENSES.txt, all full license texts, Descent
+#                   shareware LICENCE.TXT / README.TXT) copied into the output.
+# The "directx12-win-ship" preset turns this ON.
+option(BUNDLE_LICENSES "Copy the licenses/NOTICE folder into the build output (ship build)" OFF)
+
 set(CMAKE_C_COMPILER_ID, "MSVC")
 set(CMAKE_CXX_COMPILER_ID, "MSVC")
 set(BUILD_ARGS "-w" "dupbuild=warn")

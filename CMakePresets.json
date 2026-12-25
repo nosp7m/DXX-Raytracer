@@ -22,11 +22,12 @@
     },
     {
       "name": "directx12-win-ship",
-      "description": "The shipping build for descent.",
+      "description": "The shipping build for descent (binaries + licenses/ folder).",
       "inherits": "default",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
-        "GRAPHICS_API": "DirectX12"
+        "GRAPHICS_API": "DirectX12",
+        "BUNDLE_LICENSES": "ON"
       }
     },
     {

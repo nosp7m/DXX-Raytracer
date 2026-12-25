@@ -302,3 +302,16 @@ add_custom_command(TARGET descent1 POST_BUILD
         $<TARGET_FILE_DIR:descent1>
 		COMMENT "copying descent.pig to output d1 folder")
 endif()
+
+if(BUNDLE_LICENSES)
+    # Ship build: copy the whole licenses/ folder (NOTICE, LICENSES.txt, full
+    # license texts, Descent shareware LICENCE.TXT / README.TXT) next to the
+    # binaries so the ship output is cleanly licensing-compliant.
+    add_custom_command(TARGET descent1 POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_SOURCE_DIR}/licenses"
+            "$<TARGET_FILE_DIR:descent1>/licenses"
+        COMMENT "Ship build: copying licenses/NOTICE folder into output")
+    install(DIRECTORY "${CMAKE_SOURCE_DIR}/licenses"
+            DESTINATION "${CMAKE_INSTALL_BINDIR}")
+endif()

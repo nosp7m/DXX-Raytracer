@@ -1,0 +1,126 @@
+DXX-Raytracer (D1X-Raytracer) - NOTICE
+======================================
+
+This is a non-commercial, free project. The following copyright notices are
+retained in accordance with the licenses of the bundled third-party software
+and game data.  All files referenced below live in this same "licenses" folder.
+
+------------------------------------------------------------------------------
+Descent & its data files
+------------------------------------------------------------------------------
+Descent 1.4 Shareware (DESCENT.PIG, DESCENT.HOG) and related documentation are
+copyright (c) 1994 Parallax Software Corporation.  All rights reserved.
+Published by Interplay Productions, Inc.
+
+    DESCENT IS COPYRIGHT (C) 1994 PARALLAX SOFTWARE CORPORATION
+                           ALL RIGHTS RESERVED
+          PUBLISHED BY INTERPLAY PRODUCTIONS, INC.
+
+Distributed under the terms described in LICENCE.TXT and README.TXT included
+in this folder.
+
+------------------------------------------------------------------------------
+Engine: D1X-Rebirth / original Descent source
+------------------------------------------------------------------------------
+The engine is derived from the Descent source released by Parallax Software
+Corporation and the D1X-Rebirth project, under the terms of the D1X-Rebirth
+License (see COPYING-D1X.txt).
+
+------------------------------------------------------------------------------
+SDL 1.2
+------------------------------------------------------------------------------
+Simple DirectMedia Layer
+Copyright (C) 1997-2012 Sam Lantinga
+This library is distributed under the GNU Lesser General Public License,
+version 2.1 (LGPL-2.1).  It is statically linked into descent1.exe.
+Full license text: COPYING-SDL-1.2.txt.
+
+                             SOURCE OFFER: Per the LGPL-2.1, the corresponding
+                             source code for this statically-linked SDL 1.2.15
+                             build is available, free of charge, from:
+                               https://github.com/libsdl-org/SDL-1.2
+                             (the vendored source is also included in the
+                             DXX-Raytracer source repository at
+                             https://github.com/nosp7m/DXX-Raytracer/ ).
+
+------------------------------------------------------------------------------
+SDL_mixer 1.2
+------------------------------------------------------------------------------
+SDL_mixer
+Copyright (C) 1997-2012 Sam Lantinga <slouken@libsdl.org>
+This library is distributed under the terms of the zlib license.
+Full license text: SDL_mixer-1.2-zlib.txt.
+
+------------------------------------------------------------------------------
+PhysicsFS 3.2.0
+------------------------------------------------------------------------------
+Physical Filesystem
+Copyright (c) 2001-2022 Ryan C. Gordon <icculus@icculus.org> and others.
+This software is provided under the terms of the zlib license
+(see PhysicsFS-zlib.txt).
+
+------------------------------------------------------------------------------
+libfresample
+------------------------------------------------------------------------------
+Copyright 2012-2013 Dietrich Epp <depp@zdome.net>
+Redistribution and use permitted under the BSD 3-Clause license
+(see libfresample-BSD-3.txt).
+
+------------------------------------------------------------------------------
+Codec libraries
+------------------------------------------------------------------------------
+libFLAC    (FLAC.dll)      : Copyright (C) 2000-2009 Josh Coalson;
+                             (C) 2011-2025 Xiph.Org Foundation.  BSD 3-Clause
+                             (libFLAC-BSD-3.txt).
+libogg     (ogg.dll)       : Copyright (c) 2002, Xiph.org Foundation.  BSD 3-Clause
+                             (libogg-BSD-3.txt).
+libvorbis  (vorbis.dll)    : Copyright (c) 2002-2020 Xiph.org Foundation.  BSD 3-Clause
+                             (libvorbis-BSD-3.txt).
+libvorbisfile (vorbisfile.dll) : Copyright (c) 2002 onwards Xiph.org Foundation.  BSD 3-Clause.
+
+mpg123     (mpg123.dll)    : Copyright (c) 1995-2020 by Michael Hipp and others.
+                             Licensed under the GNU Lesser General Public
+                             License version 2.1 (LGPL-2.1).  Full license text:
+                             mpg123-LGPL-2.1.txt.
+
+                             SOURCE OFFER: Per the LGPL-2.1, the corresponding
+                             source code for this mpg123 build (version 1.32.9)
+                             is available from the mpg123 project.  You may
+                             obtain it, free of charge, from:
+                               https://mpg123.de/  (and github.com/madebr/mpg123
+                               for the source used by the vcpkg port).
+
+------------------------------------------------------------------------------
+DirectXShaderCompiler (DXC)
+------------------------------------------------------------------------------
+dxcompiler.dll / dxil.dll
+Copyright (c) Microsoft Corporation.  All rights reserved.
+Licensed under the University of Illinois / NCSA Open Source License
+(see DirectXShaderCompiler-NCSA.txt).
+
+------------------------------------------------------------------------------
+Renderer.dll
+------------------------------------------------------------------------------
+Part of the DXX-Raytracer project. May incorporate permissive third-party
+components (e.g. Microsoft DirectX Tool Kit, FidelityFX Super Resolution,
+Dear ImGui / ImPlot); their attributions are retained in the engine source.
+
+------------------------------------------------------------------------------
+Microsoft redistributables
+------------------------------------------------------------------------------
+D3DCOMPILER_47.dll
+vcruntime140.dll, vcruntime140_1.dll, vcruntime140_threads.dll
+msvcp140.dll, msvcp140_1.dll, msvcp140_2.dll, msvcp140_atomic_wait.dll,
+msvcp140_codecvt_ids.dll
+concrt140.dll
+vccorlib140.dll
+Copyright (c) Microsoft Corporation.  All rights reserved.
+Distributed under the Microsoft Visual C++ Redistributable license and the
+Windows SDK license terms.
+
+------------------------------------------------------------------------------
+Source / contact
+------------------------------------------------------------------------------
+The source code for this engine is available at:
+    https://github.com/nosp7m/DXX-Raytracer/
+For questions about this package or its licensing, contact the project author.

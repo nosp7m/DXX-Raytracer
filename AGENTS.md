@@ -34,7 +34,8 @@ by the person running the game (shareware assets or the purchased original).
 | `d1/2d/ 3d/ maths/ mem/ misc/ texmap/ ui/ ...` | Classic Descent subsystems (software renderer, math, sound, UI). |
 | `d1/arch/` | Platform abstraction (SDL window/input/audio, `win32`, `ogl`). |
 | `d1/assets/` | Custom game assets: `textures/`, `render_presets/` (e.g. `default.vars`, `gamer.vars`), `splash-logo/`, `cockpit_textures/`. |
-| `sdl-master/`, `sdl-mixer-master/`, `physfs-main/`, `libfresample/`, `sgv-archiver/` | Vendored third-party dependencies (SDL2, SDL_mixer, PhysFS, resampler, save-game archiver). |
+| `sdl-master/`, `sdl-mixer-master/`, `physfs-main/`, `libfresample/`, `sgv-archiver/` | Vendored third-party dependencies (SDL 1.2, SDL_mixer 1.2, PhysFS, resampler, save-game archiver). |
+| `licenses/` | **Canonical licensing source**: NOTICE, LICENSES.txt, all full third-party license texts, and the Descent shareware LICENCE.TXT / README.TXT. Copied into ship builds (see §8). |
 | `out/` | CMake build + install output (binary dir per preset is `out/build/<preset>`). Not committed. |
 | Root scripts | `CMakePresets.json` (build matrix), `vcpkg.json` (package deps), `PNGToDDS.py`, `copy_shaders.bat`, `copy_textures.bat` (manual asset sync into build dirs). |
 | `README.md` | End-user play/in-game controls. |
@@ -101,9 +102,9 @@ in `out/build/<preset>/d1/`. The standard ones we use:
 
 | Preset | `CMAKE_BUILD_TYPE` | Notes |
 |--------|--------------------|-------|
-| `directx12-win-ship` | `Release` | **Shipping build.** Defines `SHIPPING_BUILD`, `_RELEASE`, `RELEASE`; builds `descent1` as a `WIN32` subsystem app (no console). This is the playable Release test build. |
+| `directx12-win-ship` | `Release` | **Shipping build.** Defines `SHIPPING_BUILD`, `_RELEASE`, `RELEASE`; sets `BUNDLE_LICENSES=ON`; builds `descent1` as a `WIN32` subsystem app (no console). This is the playable Release test build. **This is the only preset that is licensing-compliant for redistribution** — it also copies the `licenses/` folder into the output. |
 | `directx12-win-debug` | `Debug` | Normal raytracing Debug build (console). Defines `_DEBUG`, `DEBUG`. Most useful for development/debugging. |
-| `directx12-win-release` | `RelWithDebInfo` | "Release-with-debug-info", no `SHIPPING_BUILD`. |
+| `directx12-win-release` | `RelWithDebInfo` | "Release-with-debug-info", no `SHIPPING_BUILD`, `BUNDLE_LICENSES` stays `OFF` (binaries only — not for redistribution). |
 | `directx12-win-debug-quick` | `Debug` (+ `QUICK_START`) | Debug build that skips straight to the menu. |
 | `directx12-win-release-quick` | `RelWithDebInfo` (+ `QUICK_START`) | Release-with-debug-info that skips straight to the menu. |
 | `openGL-x64-debug` / `openGL-x64-release` | `Debug` / `Release` | OpenGL backend (x64 only). The current raytracing work is DX12; these exist for parity. |
@@ -112,6 +113,15 @@ in `out/build/<preset>/d1/`. The standard ones we use:
 `RelWithDebInfo` → `_RELEASE`/`RELEASE`, `Release` → `_RELEASE`/`RELEASE`/
 `SHIPPING_BUILD`. The graphics API is chosen by `GRAPHICS_API`
 (`DirectX12` or `OpenGL`), which drives the `RT_DX12` / `OGL` macro.
+
+**Build distinction — "release" vs. "ship":**
+- A **release** build (`BUNDLE_LICENSES` default `OFF`) produces **binaries only**
+  — no license files are copied. Intended for internal testing, never for
+  redistribution.
+- A **ship** build (`BUNDLE_LICENSES=ON`, set by the `directx12-win-ship`
+  preset) produces binaries **plus** a copy of the `licenses/` folder in the
+  output (`<build>/d1/licenses/`). This is the redistribution-ready, cleanly
+  licensing-compliant result.
 
 ### Configure
 
@@ -153,12 +163,15 @@ cd out\build\directx12-win-debug\d1
 descent1.exe
 ```
 
-For the ship build the same folder is `out\build\directx12-win-ship\d1\`. Note
-that `descent.hog` / `descent.pig` are **copied automatically into the build
-folder** at build time **only if** `descent.hog`/`descent.pig` exist at the repo
-root (`d1/CMakeLists.txt` POST_BUILD copy). Otherwise you must drop them in
-manually (see §5). `descent.cfg` is generated on first run from engine defaults
-(it is **not** in the repo and **not** created until the game writes it).
+For the ship build the same folder is `out\build\directx12-win-ship\d1\`. The
+ship build's POST_BUILD step also copies the `licenses/` folder (NOTICE,
+LICENSES.txt, all full license texts, Descent shareware LICENCE.TXT /
+README.TXT) into this output directory. Note that `descent.hog` / `descent.pig`
+are **copied automatically into the build folder** at build time **only if**
+`descent.hog`/`descent.pig` exist at the repo root (`d1/CMakeLists.txt` POST_BUILD
+copy). Otherwise you must drop them in manually (see §5). `descent.cfg` is
+generated on first run from engine defaults (it is **not** in the repo and
+**not** created until the game writes it).
 
 ### Recommended release work-flow
 
@@ -198,6 +211,7 @@ inside the shipment folder.
 | `D3DCOMPILER_47.dll` | Windows SDK `bin/<ver>/x64/` (or `C:\Windows\System32`) | Legacy D3D compiler for older shader path. |
 | `assets\` (full tree) | `out/build/<preset>/d1/assets/` | Shaders + textures + presets + cockpit/splash. Copied by the CMake asset copy targets. |
 | `descent.hog`, `descent.pig` | **(provided by user)** | Not in the repo. Auto-copied from repo root only if present at build time; otherwise place manually. |
+| `licenses\` (whole folder) | `out/build/<preset>/d1/licenses/` | **Ship builds only** (`BUNDLE_LICENSES=ON`). NOTICE, LICENSES.txt, all full license texts, Descent shareware LICENCE.TXT / README.TXT. This is what makes the ship folder licensing-compliant. |
 | VC runtime DLLs | see below | Depends on build type. |
 
 > `descent.cfg` is **not** copied — it is generated at runtime with engine
@@ -235,8 +249,11 @@ Procedure when recreating a shipment folder:
    config's build output.
 3. Copy the release *or* debug CRT bundle (matching the build type).
 4. Copy `D3DCOMPILER_47.dll` and the full `assets\` tree.
-5. Drop in `descent.hog` + `descent.pig` (user-provided).
-6. Run `descent1.exe` from inside the folder.
+5. **Copy the `licenses\` folder** (`out/build/<preset>/d1/licenses/`). For a
+   ship build this is already present from the POST_BUILD step; for any other
+   config you would need to assemble it manually (see the licensing section §8).
+6. Drop in `descent.hog` + `descent.pig` (user-provided).
+7. Run `descent1.exe` from inside the folder.
 
 ---
 
@@ -344,9 +361,90 @@ AMD/debug-layer interaction. Check, in order:
 
 ---
 
-## 8. Quick reference
+## 8. Licensing and redistribution (the "cleanly compliant ship")
 
-- **Vendored engine deps** live in-repo (SDL2, SDL_mixer, PhysFS, fresample,
+This project is a **free, non-commercial** fan project. When distributing a ship
+folder (e.g. a GitHub release), it must be **cleanly licensing-compliant**. This
+section is the source of truth for which licenses govern each bundled component
+and how to produce a compliant ship.
+
+### 8.1 The canonical license source: `licenses/` folder
+
+All compliance documentation lives in a single folder in the repo:
+**`licenses/`**. It contains:
+
+| File | Governs / is | License |
+|------|--------------|---------|
+| `LICENSES.txt` | Project summary of every component + redistributor checklist | — |
+| `NOTICE` | Copyright attributions for all third-party software + data | — |
+| `COPYING-D1X.txt` | `descent1.exe` (D1X-Rebirth / original Parallax source) | D1X-Rebirth (non-commercial) |
+| `LICENCE.TXT`, `README.TXT` | Descent 1.4 shareware **game data** (user-provided `.hog`/`.pig`) | Shareware (non-commercial, unmodified) |
+| `COPYING-SDL-1.2.txt` | SDL 1.2.15 (compiled into `descent1.exe`) | **LGPL-2.1** |
+| `SDL_mixer-1.2-zlib.txt` | SDL_mixer 1.2.13 | zlib |
+| `PhysicsFS-zlib.txt` | PhysicsFS 3.2.0 | zlib |
+| `libfresample-BSD-3.txt` | resampler | BSD-3 |
+| `libFLAC-BSD-3.txt`, `libogg-BSD-3.txt`, `libvorbis-BSD-3.txt` | audio codec DLLs | BSD-3 |
+| `mpg123-LGPL-2.1.txt` | `mpg123.dll` (audio codec) | **LGPL-2.1** |
+| `DirectXShaderCompiler-NCSA.txt` | `dxcompiler.dll` / `dxil.dll` | NCSA |
+| (in-source / not packaged) | D3DCOMPILER_47.dll, VC runtime DLLs | Microsoft redistributables |
+
+> **Critical:** SDL 1.2 is **LGPL-2.1**, NOT zlib (verified from the official
+> `SDL-1.2.15` tarball). It is **statically linked** into `descent1.exe`.
+> SDL_mixer 1.2 is genuinely zlib. Do not "fix" SDL_mixer's SDL dependency in a
+> direction that assumes SDL is permissive. Because the whole engine + vendored
+> SDL source is public, the LGPL relinking obligation is satisfied by pointing to
+> the source (the `NOTICE` carries the SDL source offer).
+
+### 8.2 "Release" vs. "ship" build distinction
+
+| Build | `BUNDLE_LICENSES` | Output | For redistribution? |
+|-------|--------|--------|---------------------|
+| `directx12-win-ship` | `ON` | binaries **+** `licenses/` folder | ✅ yes |
+| all other presets | `OFF` | binaries only | ❌ no |
+
+- `BUNDLE_LICENSES` is an `OFF`-by-default option (`CMakeLists.txt`). Only the
+  `directx12-win-ship` preset turns it `ON`.
+- When `ON`, `d1/CMakeLists.txt` POST_BUILD copies the repo `licenses/` folder
+  into `<build>/d1/licenses/` and installs it.
+- A **plain "release" build gives binaries only** — never ship it.
+- A **ship build gives binaries + the compliant `licenses/` folder** — this is
+  what gets redistributed.
+
+### 8.3 How to build a cleanly compliant ship/release (checklist)
+
+1. Build the ship preset:
+   ```bat
+   set VCPKG_ROOT=C:\path\to\vcpkg
+   cmake --preset directx12-win-ship
+   cmake --build out\build\directx12-win-ship
+   ```
+2. The output folder `out\build\directx12-win-ship\d1\` now contains the
+   binaries, `assets\`, and the `licenses\` folder (auto-copied).
+3. Assemble the shipment folder per §5 (fresh folder; copy exe, DLLs, CRT
+   matching build type, `D3DCOMPILER_47.dll`, `assets\`, **`licenses\`**).
+4. Drop in the user-provided `descent.hog` + `descent.pig` alongside
+   `LICENCE.TXT` + `README.TXT` in the licenses folder docs.
+5. Verify the `licenses\` folder is byte-for-byte the repo's `licenses/`.
+
+**Requirements that make it compliant (do not break):**
+- **Free and non-commercial only.** No fees, no bundling with a commercial
+  product/service. Cannot distribute for revenue.
+- **Game data `.hog`/`.pig` must remain unmodified** and stay out of the repo;
+  they are user-provided and distributed under the shareware terms.
+- **Keep the `LICENCE.TXT` + `README.TXT`** (the shareware terms) intact —
+  only their *content* matters legally; renaming is fine, altering content is not.
+- **`LICENSES.txt` / `NOTICE` must accompany** the distribution so recipients get
+  the copyright notices and license pointers (this is what zlib/BSD/LGPL NCSA
+  require).
+- **LGPL components need their license text + a source offer, in the same
+  distribution**: `COPYING-SDL-1.2.txt` (SDL), `mpg123-LGPL-2.1.txt` + source
+  offer (mpg123). Both are present in the `NOTICE`/`licenses/` folder.
+
+---
+
+## 9. Quick reference
+
+- **Vendored engine deps** live in-repo (SDL 1.2, SDL_mixer, PhysFS, fresample,
   sgv-archiver); **audio codecs** come from vcpkg (`vcpkg.json`).
 - `RT_DX12` vs `OGL` macro selects the backend; `SHIPPING_BUILD` only in
   `Release` (ship). Raytracing shaders are compiled at runtime by DXC.
