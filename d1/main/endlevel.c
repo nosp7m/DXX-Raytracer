@@ -920,9 +920,11 @@ void render_external_scene(fix eye_offset)
 	ogl_toggle_depth_test(0);
 	Render_depth = (200-(vm_vec_dist_quick(&mine_ground_exit_point, &Viewer_eye)/F1_0))/36;
 #endif
+#ifdef RT_DX12
 	// only render level if retracing rays are enabled, otherwise whole level will appear on terrain and not just what should be seen through tunnel exit
 	if (RT_GetRetraceRays())
 		RT_RenderLevel(RT_Vec3Fromvms_vector(&Viewer->pos));
+#endif
 
 	render_terrain(&mine_ground_exit_point,exit_point_bmx,exit_point_bmy);
 #ifdef OGL
@@ -1062,6 +1064,7 @@ void endlevel_render_mine(fix eye_offset)
 
 void render_endlevel_frame(fix eye_offset)
 {
+	bool not_outside = Endlevel_sequence < EL_OUTSIDE;
 
 	g3_start_frame();
 
@@ -1077,7 +1080,6 @@ void render_endlevel_frame(fix eye_offset)
 		.far_plane = 10000.0f
 	};
 	
-	bool not_outside = Endlevel_sequence < EL_OUTSIDE;
 	int32_t render_segment;
 
 	if (not_outside)
