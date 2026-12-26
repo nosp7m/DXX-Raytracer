@@ -38,10 +38,13 @@ elseif(${GRAPHICS_API} STREQUAL "OpenGL")
 set(Graphic_Includes
 	"arch/ogl/gr.c"
 	"arch/ogl/ogl.c"
+	"arch/ogl/dmrp.c"
+	"arch/ogl/dmrp.h"
 )
 set (Graphic_Libs
 	opengl32
 	glu32
+	bcdec
 )
 endif()
 
@@ -281,27 +284,29 @@ add_custom_target(game_copy_splash_logo ALL
     COMMENT "Copying Descent custom assets folder to output d1 folder")
 
 	
-install(DIRECTORY "${PROJECT_SOURCE_DIR}/d1/assets/splash-logo" DESTINATION ${CMAKE_INSTALL_BINDIR}/assets/splash-logo)
+install(DIRECTORY "${PROJECT_SOURCE_DIR}/assets/splash-logo" DESTINATION ${CMAKE_INSTALL_BINDIR}/assets/splash-logo)
 
 add_dependencies(descent1 game_copy_splash_logo)
 endif()
 
 
-
-if(EXISTS "${CMAKE_SOURCE_DIR}/descent.hog")
-add_custom_command(TARGET descent1 POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy
-        "${CMAKE_SOURCE_DIR}/descent.hog"
-        $<TARGET_FILE_DIR:descent1>
-		COMMENT "copying descent.hog to output d1 folder")
-endif()
-if(EXISTS "${CMAKE_SOURCE_DIR}/descent.pig")
-add_custom_command(TARGET descent1 POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy
-        "${CMAKE_SOURCE_DIR}/descent.pig"
-        $<TARGET_FILE_DIR:descent1>
-		COMMENT "copying descent.pig to output d1 folder")
-endif()
+# Deliberately do NOT copy descent.hog / descent.pig into the build output.
+# Game data is supplied by the developer/user locally for testing only and must
+# never be bundled, copied, or redistributed by the build or shipment scripts.
+#if(EXISTS "${CMAKE_SOURCE_DIR}/descent.hog")
+#add_custom_command(TARGET descent1 POST_BUILD
+#    COMMAND ${CMAKE_COMMAND} -E copy
+#        "${CMAKE_SOURCE_DIR}/descent.hog"
+#        $<TARGET_FILE_DIR:descent1>
+#		COMMENT "copying descent.hog to output d1 folder")
+#endif()
+#if(EXISTS "${CMAKE_SOURCE_DIR}/descent.pig")
+#add_custom_command(TARGET descent1 POST_BUILD
+#    COMMAND ${CMAKE_COMMAND} -E copy
+#        "${CMAKE_SOURCE_DIR}/descent.pig"
+#        $<TARGET_FILE_DIR:descent1>
+#		COMMENT "copying descent.pig to output d1 folder")
+#endif()
 
 if(BUNDLE_LICENSES)
     # Ship build: copy the whole licenses/ folder (NOTICE, LICENSES.txt, full

@@ -10,7 +10,7 @@ set (CMAKE_CXX_STANDARD 17)
 #   ON            = "ship" build -> binaries PLUS the licenses/
 #                   folder (NOTICE, LICENSES.txt, all full license texts, Descent
 #                   shareware LICENCE.TXT / README.TXT) copied into the output.
-# The "directx12-win-ship" preset turns this ON.
+# The "directx12-win-ship" and "openGL-x64-ship" presets turn this ON.
 option(BUNDLE_LICENSES "Copy the licenses/NOTICE folder into the build output (ship build)" OFF)
 
 set(CMAKE_C_COMPILER_ID, "MSVC")
@@ -37,8 +37,10 @@ DXX_VERSION_MICROi=1
 
 BASE_SCREEN_SIZE_X=1280
 BASE_SCREEN_SIZE_Y=720
-BASE_SCREEN_ASPECT_X=4
-BASE_SCREEN_ASPECT_Y=3
+# AspectX stores the height factor and AspectY the width factor (matching the
+# menu/config convention), so 1280x720 (16:9) is AspectX=9, AspectY=16.
+BASE_SCREEN_ASPECT_X=9
+BASE_SCREEN_ASPECT_Y=16
 BASE_SCREEN_WINDOWED=1
 BASE_FPS_INDICATOR=1)
 
@@ -85,19 +87,11 @@ else()
 message(FATAL_ERROR, "No build type selected!")
 endif()
 
-if(DEFINED ENV{QUICK_START})
-add_compile_definitions(PUBLIC QUICK_START)
-message(STATUS "quick build selected, will immediatly go to level select.")
-message(STATUS ${QUICKSTART})
-else()
-message(STATUS "normal build selected")
-message(STATUS ${QUICKSTART})
-endif()
-
 add_subdirectory ("sdl-master")
 add_subdirectory ("sdl-mixer-master")
 add_subdirectory ("physfs-main")
 add_subdirectory ("libfresample")
+add_subdirectory ("bcdec")
 add_subdirectory ("RT")
 add_subdirectory ("d1")
 add_subdirectory ("sgv-archiver")

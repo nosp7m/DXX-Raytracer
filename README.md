@@ -12,6 +12,10 @@ Extract the zip file to a location of your choosing, and just run descent1.exe t
 
 **IMPORTANT**: Versions older than 1.1.0 will crash on NVIDIA graphics cards with drivers newer than November 2023, which has been fixed in the 1.1.0 release.
 
+## Optional DMRP textures
+
+The Descent Material Replacement Project (DMRP) is an optional, separately distributed fan-made texture/material pack that the game can read if you install it yourself in your local game folder. **DMRP files are never included in this project or its releases**: the DMRP project's own license prohibits any form of distribution. Do not bundle, copy, or redistribute DMRP files (`vaults`, `*.sgv`, extracted textures/materials, or DMRP archives) with the game, its source, builds, or releases. Without DMRP the game runs normally using the original Descent graphics.
+
 ## Features
 - Physically-based rendering
 - Soft shadows

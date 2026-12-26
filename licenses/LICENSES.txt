@@ -49,6 +49,14 @@ PhysicsFS 3.2.0      - zlib license (Ryan C. Gordon).
                        Full text: PhysicsFS-zlib.txt
 libfresample         - BSD 3-Clause license (Dietrich Epp).
                        Full text: libfresample-BSD-3.txt
+bcdec v0.985         - MIT License (Sergii "iOrange" Kudlai; dual-licensed
+                       MIT / Unlicense, used under MIT). Compiled into the
+                       OpenGL build of descent1.exe.
+                       Full text: bcdec-MIT.txt
+stb_image v2.27      - MIT License (Sean Barrett; dual-licensed MIT /
+                       Unlicense, used under MIT). Compiled into the OpenGL
+                       build of descent1.exe and used by Renderer.dll.
+                       Full text: stb_image-MIT.txt
 
 ------------------------------------------------------------------------------
 4. Codec DLLs (loaded by SDL_mixer at runtime)
@@ -90,6 +98,21 @@ vcruntime140*.dll, msvcp140*.dll, concrt140.dll, vccorlib140.dll  - Microsoft
                       when shipped alongside applications built with MSVC.
 
 ------------------------------------------------------------------------------
+8. Optional DMRP asset vaults - NOT INCLUDED / DO NOT REDISTRIBUTE
+------------------------------------------------------------------------------
+The Descent Material Replacement Project (DMRP) is an optional, user-provided
+fan-made asset pack that both the DirectX 12 and OpenGL backends can read when
+a user installs it locally.  DMRP is NOT included in this package or the
+source repository, and the DMRP project's own license prohibits ANY form of
+distribution.
+
+Do NOT bundle, copy, or redistribute DMRP files - including the `vaults`
+manifest, `*.sgv` archives, extracted textures/materials, or DMRP archives -
+with this game, its source, builds, releases, or shipment folders.  The game
+runs normally without DMRP on the original Descent textures; users who want
+DMRP must obtain and install it separately and locally.
+
+------------------------------------------------------------------------------
 NOTICE to distributors
 ------------------------------------------------------------------------------
 - This package is free and non-commercial. Do not charge a fee for it, and do
@@ -98,3 +121,6 @@ NOTICE to distributors
   shareware form).
 - When redistributing, retain the whole "licenses" folder (this file, the
   NOTICE file, all full license texts, and the LICENCE.TXT / README.TXT files).
+- NEVER bundle or redistribute DMRP files (`vaults`, `*.sgv`, extracted
+  textures/materials, or DMRP archives).  DMRP is optional user-installed
+  content and its own license prohibits any form of distribution.

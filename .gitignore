@@ -60,6 +60,10 @@ Thumbs.db
 *.app
 *.pig
 *.hog
+*.PIG
+*.HOG
+/DESCENT.HOG
+/DESCENT.PIG
 d*x-rebirth
 out/*
 
@@ -80,3 +84,9 @@ d1/assets/textures/noise
 # make sure to include DXC dlls
 !RT/Renderer/Backend/DX12/DXC/bin/x64/dxcompiler.dll
 !RT/Renderer/Backend/DX12/DXC/bin/x64/dxil.dll
+
+# DMRP third-party asset vaults are user-provided optional content.
+# Their license prohibits any form of distribution: never commit or bundle them.
+*.sgv
+/vaults
+/DMRP-*

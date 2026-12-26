@@ -67,6 +67,46 @@ Redistribution and use permitted under the BSD 3-Clause license
 (see libfresample-BSD-3.txt).
 
 ------------------------------------------------------------------------------
+bcdec v0.985
+------------------------------------------------------------------------------
+BCn texture decompression library by Sergii "iOrange" Kudlai
+(https://github.com/iOrange/bcdec).  It is compiled into the OpenGL build of
+descent1.exe (via d1/arch/ogl/dmrp.c) to decode the compressed BC7 basecolor
+textures from DMRP asset vaults.
+bcdec is dual-licensed under the MIT License or the Unlicense; this project
+uses it under the MIT License.  Copyright (c) 2022 Sergii Kudlai.
+Full license text: bcdec-MIT.txt.
+
+------------------------------------------------------------------------------
+stb_image v2.27
+------------------------------------------------------------------------------
+Public-domain / MIT-licensed image loader by Sean Barrett
+(https://github.com/nothings/stb).  It is compiled into the OpenGL build of
+descent1.exe (via d1/arch/ogl/dmrp.c) to decode PNG textures from DMRP asset
+vaults, and is also used by Renderer.dll.
+stb_image is dual-licensed under the MIT License or the Unlicense; this
+project uses it under the MIT License.  Copyright (c) 2017 Sean Barrett.
+Full license text: stb_image-MIT.txt.
+
+------------------------------------------------------------------------------
+DMRP (Descent Material Replacement Project) - NOT INCLUDED / DO NOT DISTRIBUTE
+------------------------------------------------------------------------------
+DMRP is an optional, separately distributed fan-made asset pack (high-resolution
+textures/materials).  It is NOT part of this package or the DXX-Raytracer
+source tree, and the DMRP project's own license prohibits any form of
+distribution.
+
+No DMRP files - including the `vaults` manifest, `*.sgv` archives, extracted
+textures/materials, or DMRP archives - are included here.  Do NOT bundle,
+copy, or redistribute any DMRP files with this game, its source, builds, or
+shipment folders.  Users may obtain and install DMRP separately and locally at
+their own choice; the game is complete and plays normally without it using the
+original Descent assets.
+
+The OpenGL build's `d1/arch/ogl/dmrp.c` and the raytracer's vault code only
+read DMRP files that a user supplies locally.
+
+------------------------------------------------------------------------------
 Codec libraries
 ------------------------------------------------------------------------------
 libFLAC    (FLAC.dll)      : Copyright (C) 2000-2009 Josh Coalson;

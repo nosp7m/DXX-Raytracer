@@ -24,6 +24,8 @@
 #include <string.h>
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <stdint.h>
 
 #include "3d.h"
 #include "piggy.h"
@@ -53,6 +55,7 @@
 #include "playsave.h"
 #include "args.h"
 #include "logger.h"
+#include "dmrp.h"
 
 //change to 1 for lots of spew.
 #if 0
@@ -1578,7 +1581,9 @@ int ogl_loadtexture (unsigned char *data, int dxo, int dyo, ogl_texture *tex, in
 	tex->v = (float) ((double) tex->h / (double) tex->th);
 
 	if (data) {
-		if (bm_flags >= 0)
+		if (!dxo && !dyo && (tex->w == tex->tw) && (tex->h == tex->th) && data_format > 0)
+			bufP = data;
+		else if (bm_flags >= 0)
 			ogl_filltexbuf (data, texbuf, tex->lw, tex->w, tex->h, dxo, dyo, tex->tw, tex->th, 
 								 tex->format, bm_flags, data_format);
 		else {
@@ -1679,6 +1684,36 @@ void ogl_loadbmtexture_f(grs_bitmap *bm, int texfilt)
 	if (bm->gltexture && bm->gltexture->handle > 0)
 		return;
 	buf=bm->bm_data;
+
+	/* Prefer high-resolution basecolor textures from SGV vaults (DMRP etc.). */
+	{
+		uintptr_t p = (uintptr_t)bm;
+		uintptr_t base = (uintptr_t)GameBitmaps;
+		uintptr_t end = (uintptr_t)(GameBitmaps + MAX_BITMAP_FILES);
+		if (p >= base && p < end && ((p - base) % sizeof(grs_bitmap)) == 0)
+		{
+			int bm_index = (int)((p - base) / sizeof(grs_bitmap));
+			if (bm_index > 0)
+			{
+				char bitmap_name[13];
+				unsigned char *dmrp_pixels = NULL;
+				int dmrp_w = 0, dmrp_h = 0;
+				piggy_get_bitmap_name(bm_index, bitmap_name);
+				if (dmrp_load_basecolor(bitmap_name, &dmrp_pixels, &dmrp_w, &dmrp_h))
+				{
+					if (bm->gltexture == NULL)
+						ogl_init_texture(bm->gltexture = ogl_get_free_texture(), dmrp_w, dmrp_h, OGL_FLAG_ALPHA);
+					else
+						ogl_init_texture(bm->gltexture, dmrp_w, dmrp_h, OGL_FLAG_ALPHA);
+					ogl_loadtexture(dmrp_pixels, 0, 0, bm->gltexture, bm->bm_flags, 4, texfilt);
+					RT_LOGF(RT_LOGSERVERITY_INFO, "DMRP: loaded %s (%ix%i) for bitmap %s\n",
+						dmrp_last_loaded_name(), dmrp_w, dmrp_h, bitmap_name);
+					free(dmrp_pixels);
+					return;
+				}
+			}
+		}
+	}
 #ifdef HAVE_LIBPNG
 	if ((bitmapname = piggy_game_bitmap_name(bm)))
 	{

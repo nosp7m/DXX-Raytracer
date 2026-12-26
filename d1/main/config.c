@@ -228,6 +228,17 @@ int ReadConfigFile()
 
 	PHYSFS_close(infile);
 
+	/* Older builds paired the 1280x720 default resolution with a stale 4:3
+	   aspect (stored as AspectX=4, AspectY=3), which made the classic OpenGL
+	   renderer stretch non-4:3 output horizontally. Migrate only that legacy
+	   default pair; user-selected resolution/aspect values are preserved. */
+	if (GameCfg.ResolutionX == BASE_SCREEN_SIZE_X && GameCfg.ResolutionY == BASE_SCREEN_SIZE_Y &&
+		GameCfg.AspectX == 4 && GameCfg.AspectY == 3)
+	{
+		GameCfg.AspectX = BASE_SCREEN_ASPECT_X;
+		GameCfg.AspectY = BASE_SCREEN_ASPECT_Y;
+	}
+
 	if ( GameCfg.DigiVolume > 8 ) GameCfg.DigiVolume = 8;
 	if ( GameCfg.MusicVolume > 8 ) GameCfg.MusicVolume = 8;
 

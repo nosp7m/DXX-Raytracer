@@ -407,16 +407,12 @@ int main(int argc, char* argv[])
 
 	set_default_handler(standard_handler);
 
-	if (getenv("RT_AUTOSTART"))
+	if (!getenv("RT_AUTOSTART"))
 	{
-		// Developer autostart shortcut: skip the title/credit screens and the
-		// main menu entirely and start a new single-player game right away.
-	}
-	else
-	{
-#ifndef QUICK_START
+		// Developer autostart shortcut (RT_AUTOSTART) skips the title/credit
+		// screens and the main menu entirely and starts a new single-player
+		// game right away.
 		show_titles();
-#endif
 	}
 	set_screen_mode(SCREEN_MENU);
 
@@ -471,10 +467,6 @@ int main(int argc, char* argv[])
 	else
 	{
 		DoMenu();
-
-#ifdef QUICK_START
-		select_mission(0, "New Game\n\nSelect mission", do_new_game_menu);
-#endif //QUICK_START
 	}
 
 	setjmp(LeaveEvents);

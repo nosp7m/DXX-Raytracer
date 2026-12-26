@@ -12,6 +12,10 @@
 
 #define BASED_VERSION "Registered v1.5 Jan 5, 1996"
 #define VERSION D1X_RAYTRACER_VERSION_MAJOR "." D1X_RAYTRACER_VERSION_MINOR "." D1X_RAYTRACER_VERSION_MICRO
+#ifdef OGL
+#define DESCENT_VERSION "D1X OpenGL " VERSION "-ULB+ar+nosp7m-2612"
+#else
 #define DESCENT_VERSION "D1X Raytracer " VERSION "-ULB+ar+nosp7m-2612"
+#endif
 
 #endif /* _VERS_ID */
